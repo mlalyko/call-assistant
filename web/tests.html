@@ -11,15 +11,19 @@
     p.hint { margin: 0; font-size: 15px; opacity: .7; }
     label { font-size: 16px; display: flex; gap: 8px; align-items: center; }
     .card { border: 1px solid #8884; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .head { display: flex; align-items: center; gap: 12px; }
-    .head div { flex: 1; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+    .head > div { flex: 1 1 100%; }
+    .head button { flex: 1; }
     .title { font-size: 18px; font-weight: 600; }
     .meta { font-size: 14px; opacity: .6; }
     button { font-size: 18px; font-weight: 600; padding: 14px 18px; border: 0; border-radius: 12px; background: #0a84ff; color: white; min-width: 110px; }
     button.playing { background: #ff3b30; }
     ol { margin: 0; padding-left: 22px; display: none; flex-direction: column; gap: 8px; }
     .card.open ol { display: flex; }
-    li { font-size: 15px; opacity: .55; }
+    li { font-size: 15px; opacity: .55; cursor: pointer; padding: 4px 0; }
+    li.me { font-style: italic; }
+    li.me::before { content: "я: "; }
+    .head button.next { background: #8884; color: inherit; min-width: 0; }
     li.now { opacity: 1; font-weight: 600; }
     li .ru { display: block; font-weight: 400; opacity: .8; }
     body.hide-text li { display: none; }
@@ -29,13 +33,14 @@
 <body>
   <h1>Тестовые диалоги</h1>
   <p class="hint">Включи на втором телефоне на полную громкость и положи рядом с Duo, как при звонке на громкой. Паузы между репликами — место для твоего ответа.</p>
+  <p class="hint">Тап по реплике — играет только её. «Следующая» — следующая реплика по порядку, отвечай сколько нужно.</p>
   <label><input type="checkbox" id="hideText"> Показывать только текущую реплику</label>
   <div id="list"></div>
   <audio id="player" preload="none"></audio>
   <script>
     const player = document.getElementById("player");
     const list = document.getElementById("list");
-    let current = null; // {entry, card, button}
+    let current = null; // {entry, card, button, stopAt}
 
     document.getElementById("hideText").addEventListener("change", (e) => {
       document.body.classList.toggle("hide-text", e.target.checked);
@@ -44,8 +49,10 @@
     function stopCurrent() {
       if (!current) return;
       player.pause();
-      current.button.textContent = "▶ Играть";
-      current.button.classList.remove("playing");
+      if (current.stopAt == null) {
+        current.button.textContent = "▶ Играть";
+        current.button.classList.remove("playing");
+      }
       current.card.querySelectorAll("li").forEach((li) => li.classList.remove("now"));
       current = null;
     }
@@ -53,6 +60,7 @@
     player.addEventListener("timeupdate", () => {
       if (!current) return;
       const t = player.currentTime;
+      if (current.stopAt != null && t >= current.stopAt) { stopCurrent(); return; }
       current.entry.lines.forEach((line, i) => {
         const next = current.entry.lines[i + 1];
         const active = t >= line.start && (!next || t < next.start);
@@ -68,29 +76,50 @@
         card.innerHTML = `
           <div class="head">
             <div><div class="title"></div><div class="meta"></div></div>
-            <button>▶ Играть</button>
+            <button class="next">Следующая</button>
+            <button class="all">▶ Играть</button>
           </div>
           <ol></ol>`;
         card.querySelector(".title").textContent = entry.title;
         card.querySelector(".meta").textContent = `${entry.voice} · ${Math.round(entry.duration)} с · ${entry.lines.length} реплик`;
         const ol = card.querySelector("ol");
-        for (const line of entry.lines) {
+        let next = 0;
+        const playLine = (i) => {
+          stopCurrent();
+          const line = entry.lines[i];
+          next = i + 1 < entry.lines.length ? i + 1 : 0;
+          current = { entry, card, button, stopAt: line.end + 0.3 };
+          card.classList.add("open");
+          const go = () => { player.currentTime = Math.max(0, line.start - 0.2); player.play(); };
+          if (!player.src.endsWith(`tests/${entry.file}`)) {
+            player.src = `tests/${entry.file}`;
+            player.addEventListener("loadedmetadata", go, { once: true });
+            player.load();
+          } else go();
+          // сразу подсветить, не дожидаясь timeupdate
+          card.querySelectorAll("li").forEach((li, j) => li.classList.toggle("now", j === i));
+        };
+        entry.lines.forEach((line, i) => {
           const li = document.createElement("li");
+          if (line.who === "me") li.classList.add("me");
+          li.addEventListener("click", () => playLine(i));
           li.textContent = line.es;
           const ru = document.createElement("span");
           ru.className = "ru";
           ru.textContent = line.ru;
           li.append(ru);
           ol.append(li);
-        }
-        const button = card.querySelector("button");
+        });
+        const button = card.querySelector("button.all");
+        card.querySelector("button.next").addEventListener("click", () => playLine(next));
         button.addEventListener("click", () => {
-          const wasThis = current && current.entry === entry;
+          const wasThis = current && current.entry === entry && current.stopAt == null;
           stopCurrent();
           if (wasThis) return;
-          current = { entry, card, button };
+          current = { entry, card, button, stopAt: null };
           card.classList.add("open");
-          player.src = `tests/${entry.file}`;
+          if (!player.src.endsWith(`tests/${entry.file}`)) player.src = `tests/${entry.file}`;
+          player.currentTime = 0;
           player.play();
           button.textContent = "■ Стоп";
           button.classList.add("playing");
