@@ -1,6 +1,7 @@
 // Цель звонка → микрофон → Deepgram (испанский текст) → Claude (перевод на русский и варианты ответа).
 // Сервера нет: страница сама ходит в оба сервиса с ключами, которые хранятся на этом устройстве.
 import { CallSession } from "./session.js";
+import { CallLog, loadCalls } from "./log.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,6 +26,7 @@ const TALK_IDLE = "🎙 Я говорю";
 const HOLD_MS = 400; // дольше — это удержание: отпустил, и кнопка выключилась
 
 let session = null;
+let callLog = null; // журнал текущего разговора
 let audioCtx = null;
 let stream = null;
 let wakeLock = null;
@@ -247,6 +249,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function onEvent(event) {
+  callLog?.onEvent(event);
   if (event.type === "error") setStatus(event.message, true);
   if (event.type === "transcript.partial") onTranscript(event, false);
   if (event.type === "transcript.final") onTranscript(event, true);
@@ -279,6 +282,7 @@ async function start() {
   $("suggest").replaceChildren();
   $("suggest").dataset.id = "-1";
   $("goalLabel").textContent = goal || "Без цели";
+  callLog = new CallLog(goal);
   setStatus("Подключаюсь…");
   document.body.classList.add("in-call");
 
@@ -330,9 +334,21 @@ async function stop() {
   const current = session;
   await current?.stop();
   if (session === current) session = null;
+  callLog?.end(); // после stop: последние переводы уже пришли
+  callLog = null;
+  showHistoryLink();
 }
 
 $("start").onclick = () => start();
+// Закрыли вкладку посреди разговора — сохранить то, что есть.
+addEventListener("pagehide", () => callLog?.save());
+
+function showHistoryLink() {
+  const n = loadCalls().length;
+  $("historyLink").textContent = `История разговоров (${n}) →`;
+  $("historyLink").hidden = n === 0;
+}
+showHistoryLink();
 $("stop").onclick = () => stop();
 
 // Для проверки интерфейса без микрофона: на localhost события можно подать из консоли.

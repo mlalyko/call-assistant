@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Call Assistant — история разговоров</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; --accent: #0a84ff; --muted: #888; }
+    body { margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+    h1 { font-size: 22px; margin: 0; }
+    a { color: var(--accent); }
+    button { font: inherit; font-size: 16px; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 14px; background: #8882; color: inherit; cursor: pointer; }
+    button.danger { color: #ff3b30; }
+    .empty { opacity: .6; }
+    .item { text-align: left; display: flex; flex-direction: column; gap: 4px; font-weight: 400; padding: 14px; }
+    .item b { font-size: 17px; }
+    .item span { font-size: 14px; opacity: .65; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .turns { display: flex; flex-direction: column; gap: 14px; }
+    .turn { display: flex; flex-direction: column; gap: 3px; }
+    .turn .es { font-size: 17px; }
+    .turn .ru { font-size: 15px; color: var(--muted); }
+    .turn.me, .turn.plan { align-items: flex-end; text-align: right; }
+    .turn.me .es { padding: 6px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+    .turn.plan .ru { font-style: italic; }
+    .turn.plan .es { padding: 6px 10px; border-radius: 12px; border: 2px dashed var(--accent); }
+    .turn .time { font-size: 11px; opacity: .45; }
+  </style>
+</head>
+<body>
+  <div id="list">
+    <h1>История разговоров</h1>
+    <p class="empty" id="none" hidden>Пока пусто: разговор сохраняется, когда в нём что-то сказано.</p>
+    <p class="empty">Хранится только на этом телефоне, последние 50.</p>
+    <div id="calls" class="turns"></div>
+    <a href="./">← Назад</a>
+  </div>
+  <div id="view" hidden>
+    <a href="#" id="back">← Все разговоры</a>
+    <h1 id="title"></h1>
+    <div class="actions">
+      <button id="share">Поделиться</button>
+      <button id="delete" class="danger">Удалить</button>
+    </div>
+    <div id="turns" class="turns"></div>
+  </div>
+  <script type="module">
+    import { loadCalls, saveCalls, callText, formatDate } from "./log.js";
+    const $ = (id) => document.getElementById(id);
+    let current = null;
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text) e.textContent = text;
+      return e;
+    }
+
+    function showList() {
+      current = null;
+      $("view").hidden = true;
+      $("list").hidden = false;
+      const calls = loadCalls().reverse();
+      $("none").hidden = calls.length > 0;
+      $("calls").replaceChildren(...calls.map((call) => {
+        const b = el("button", "item");
+        const first = call.turns.find((t) => t.kind === "them" && t.es) || call.turns[0];
+        b.append(el("b", "", call.goal || "Без цели"));
+        b.append(el("span", "", `${formatDate(call.started)} · ${call.turns.length} реплик`));
+        if (first) b.append(el("span", "", first.ru || first.es));
+        b.onclick = () => showCall(call);
+        return b;
+      }));
+    }
+
+    function showCall(call) {
+      current = call;
+      $("list").hidden = true;
+      $("view").hidden = false;
+      $("title").textContent = `${call.goal || "Без цели"} · ${formatDate(call.started)}`;
+      $("turns").replaceChildren(...call.turns.map((t) => {
+        const d = el("div", `turn ${t.kind}`);
+        if (t.kind === "plan") {
+          d.append(el("div", "ru", `хотел сказать: ${t.ru}`));
+          if (t.es) d.append(el("div", "es", t.es));
+        } else {
+          if (t.es) d.append(el("div", "es", t.es));
+          if (t.kind === "them" && t.ru) d.append(el("div", "ru", t.ru));
+        }
+        d.append(el("div", "time", new Date(t.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })));
+        return d;
+      }));
+      scrollTo(0, 0);
+    }
+
+    $("back").onclick = (e) => { e.preventDefault(); showList(); };
+    $("share").onclick = async () => {
+      const text = callText(current);
+      try {
+        if (navigator.share) await navigator.share({ title: current.goal || "Разговор", text });
+        else { await navigator.clipboard.writeText(text); $("share").textContent = "Скопировано"; }
+      } catch { /* закрыли окно «Поделиться» */ }
+    };
+    $("delete").onclick = () => {
+      if (!confirm("Удалить этот разговор с телефона?")) return;
+      saveCalls(loadCalls().filter((c) => c.id !== current.id));
+      showList();
+    };
+    showList();
+  </script>
+</body>
+</html>
