@@ -231,5 +231,170 @@
         "pause": 3
       }
     ]
+  },
+  {
+    "id": "medico2",
+    "title": "Педиатр: разговор на два голоса",
+    "voice": "es-ES-AlvaroNeural",
+    "me_voice": "es-MX-JorgeNeural",
+    "phone": true,
+    "lines": [
+      {
+        "es": "Centro de Salud Los Rosales, buenos días. Le atiende Carmen.",
+        "ru": "Центр здоровья Лос-Росалес, добрый день. Вас слушает Кармен.",
+        "pause": 0.9
+      },
+      {
+        "es": "Hola, buenos días. Quiero pedir cita para mi hijo.",
+        "ru": "Здравствуйте. Хочу записать сына на приём.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Muy bien. ¿Me dice el nombre completo del niño?",
+        "ru": "Хорошо. Скажите полное имя ребёнка.",
+        "pause": 0.8
+      },
+      {
+        "es": "¿Puedes repetir, por favor?",
+        "ru": "Можешь повторить?",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Sí, claro. El nombre completo del niño.",
+        "ru": "Да, конечно. Полное имя ребёнка.",
+        "pause": 0.9
+      },
+      {
+        "es": "Mark Petrov.",
+        "ru": "Марк Петров.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "¿Y la fecha de nacimiento?",
+        "ru": "А дата рождения?",
+        "pause": 1.0
+      },
+      {
+        "es": "El catorce de marzo de dos mil diecinueve.",
+        "ru": "14 марта 2019.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Vale. ¿Qué le pasa al niño?",
+        "ru": "Так. Что с ребёнком?",
+        "pause": 1.0
+      },
+      {
+        "es": "Tiene fiebre y le duele la garganta.",
+        "ru": "У него температура и болит горло.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Tengo hueco el martes a las nueve y media, o el jueves a las doce y cuarto.",
+        "ru": "Есть окно во вторник в 9:30 или в четверг в 12:15.",
+        "pause": 1.2
+      },
+      {
+        "es": "El martes me va bien.",
+        "ru": "Вторник мне подходит.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Perfecto, le apunto el martes. Traiga la tarjeta sanitaria.",
+        "ru": "Отлично, записываю на вторник. Принесите медицинскую карту.",
+        "pause": 1.0
+      },
+      {
+        "es": "Vale, gracias. Hasta luego.",
+        "ru": "Хорошо, спасибо. До свидания.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Hasta luego.",
+        "ru": "До свидания.",
+        "pause": 2
+      }
+    ]
+  },
+  {
+    "id": "tienda2",
+    "title": "Магазин: разговор на два голоса",
+    "voice": "es-ES-XimenaNeural",
+    "me_voice": "es-MX-JorgeNeural",
+    "lines": [
+      {
+        "es": "Hola, quiero devolver esta camiseta.",
+        "ru": "Здравствуйте, хочу вернуть эту футболку.",
+        "pause": 0.9,
+        "who": "me"
+      },
+      {
+        "es": "Hola. ¿Tienes el ticket de compra?",
+        "ru": "Привет. У тебя есть чек?",
+        "pause": 0.8
+      },
+      {
+        "es": "Sí, aquí está.",
+        "ru": "Да, вот он.",
+        "pause": 0.9,
+        "who": "me"
+      },
+      {
+        "es": "¿Qué le pasa a la camiseta?",
+        "ru": "Что не так с футболкой?",
+        "pause": 0.8
+      },
+      {
+        "es": "Es pequeña. ¿Tienes una talla más grande?",
+        "ru": "Она маленькая. Есть размер побольше?",
+        "pause": 1.0,
+        "who": "me"
+      },
+      {
+        "es": "Déjame mirar. Sí, tengo la talla L en azul y en negro.",
+        "ru": "Сейчас посмотрю. Да, есть L в синем и чёрном.",
+        "pause": 0.8
+      },
+      {
+        "es": "Más despacio, por favor.",
+        "ru": "Помедленнее, пожалуйста.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "Tengo la talla L. En azul o en negro.",
+        "ru": "Есть размер L. Синяя или чёрная.",
+        "pause": 0.8
+      },
+      {
+        "es": "En negro, por favor.",
+        "ru": "Чёрную, пожалуйста.",
+        "pause": 0.9,
+        "who": "me"
+      },
+      {
+        "es": "Perfecto. Es el mismo precio, así que no tienes que pagar nada.",
+        "ru": "Отлично. Цена та же, так что доплачивать не нужно.",
+        "pause": 0.8
+      },
+      {
+        "es": "Muchas gracias.",
+        "ru": "Большое спасибо.",
+        "pause": 0.8,
+        "who": "me"
+      },
+      {
+        "es": "A ti. ¡Que vaya bien!",
+        "ru": "Тебе спасибо. Всего хорошего!",
+        "pause": 2
+      }
+    ]
   }
 ]

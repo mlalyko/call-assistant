@@ -1,8 +1,6 @@
 // Цель звонка → микрофон → Deepgram (испанский текст) → Claude (перевод на русский и варианты ответа).
 // Сервера нет: страница сама ходит в оба сервиса с ключами, которые хранятся на этом устройстве.
-import { DeepgramStream } from "./stt.js";
-import { Translator } from "./translate.js";
-import { Suggester } from "./suggest.js";
+import { CallSession } from "./session.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,13 +20,9 @@ const QUICK = [
   ["Hablo poco español.", "Я плохо говорю по-испански"],
 ];
 
-const DRAFT_STEP_WORDS = 2; // черновой перевод, когда фраза подросла на столько слов
+const WHY = { match: "по подсказке", voice: "по голосу", manual: "вручную" };
 
-let stt = null;
-let translator = null;
-let suggester = null;
-let draftedWords = new Map();
-let pending = new Set(); // чистовые переводы в полёте
+let session = null;
 let audioCtx = null;
 let stream = null;
 let wakeLock = null;
@@ -89,15 +83,26 @@ function utteranceEl(id) {
   const box = $("transcript");
   let el = box.querySelector(`[data-id="${id}"]`);
   if (!el) {
-    box.querySelectorAll(".utt.last").forEach((x) => x.classList.remove("last"));
     el = document.createElement("div");
-    el.className = "utt last";
+    el.className = "utt";
     el.dataset.id = id;
     el.dataset.seq = "0";
-    el.innerHTML = '<div class="ru draft">…</div><div class="es draft"></div>';
+    el.innerHTML = '<div class="ru draft">…</div><div class="es draft"></div><div class="who"></div>';
+    // Тап — «это сказал я / это сказал собеседник»: исправляет ошибку и учит различать голоса.
+    el.onclick = () => session?.setWho(Number(id), el.classList.contains("me") ? "them" : "me");
     box.append(el);
   }
   return el;
+}
+
+/** Сторона фразы: свои — справа и без перевода; крупно выделяем последнюю фразу собеседника. */
+function setWho(el, who, why) {
+  el.classList.toggle("me", who === "me");
+  el.querySelector(".who").textContent = who === "me" ? `я · ${WHY[why] || ""}` : "";
+  const box = $("transcript");
+  box.querySelectorAll(".utt.last").forEach((x) => x.classList.remove("last"));
+  const them = box.querySelectorAll(".utt:not(.me)");
+  them[them.length - 1]?.classList.add("last");
 }
 
 function withMs(node, text, ms) {
@@ -110,11 +115,12 @@ function withMs(node, text, ms) {
   }
 }
 
-function onTranscript({ utterance_id, text, lag_ms }, final) {
+function onTranscript({ utterance_id, text, lag_ms, who, why }, final) {
   const el = utteranceEl(utterance_id);
   const es = el.querySelector(".es");
   if (!final && el.dataset.esFinal) return; // запоздавший черновик после чистовика
   if (final) el.dataset.esFinal = "1";
+  setWho(el, who, why);
   es.classList.toggle("draft", !final);
   withMs(es, text, final ? lag_ms : null);
   scrollDown();
@@ -167,26 +173,9 @@ document.addEventListener("visibilitychange", () => {
 
 function onEvent(event) {
   if (event.type === "error") setStatus(event.message, true);
-  if (event.type === "transcript.partial") {
-    onTranscript(event, false);
-    // Черновой перевод, когда текст фразы подрос хотя бы на DRAFT_STEP_WORDS слов.
-    const uid = event.utterance_id;
-    const words = event.text.split(/\s+/).filter(Boolean).length;
-    if (translator && words - (draftedWords.get(uid) || 0) >= DRAFT_STEP_WORDS) {
-      draftedWords.set(uid, words);
-      translator.draft(uid, event.text);
-    }
-  }
-  if (event.type === "transcript.final") {
-    onTranscript(event, true);
-    if (translator) {
-      const task = translator.final(event.utterance_id, event.text);
-      pending.add(task);
-      task.finally(() => pending.delete(task));
-    }
-    // История — законченные фразы до этой; переводом текущей она пополнится позже.
-    suggester?.suggest(event.utterance_id, event.text, translator ? [...translator.history] : []);
-  }
+  if (event.type === "transcript.partial") onTranscript(event, false);
+  if (event.type === "transcript.final") onTranscript(event, true);
+  if (event.type === "utterance.who") setWho(utteranceEl(event.utterance_id), event.who, event.why);
   if (event.type === "translation.delta") onTranslation(event);
   if (event.type === "suggestions") onSuggestions(event);
 }
@@ -219,26 +208,30 @@ async function start() {
   try {
     stream = await micPromise;
     await audioCtx.audioWorklet.addModule("pcm-worklet.js");
-    draftedWords = new Map();
-    translator = new Translator(claudeKey, onEvent, goal);
-    suggester = new Suggester(claudeKey, onEvent, goal, localStorage.getItem("profile") || "");
-    stt = new DeepgramStream(dgKey, onEvent, "es");
-    await stt.start();
+    session = new CallSession({
+      deepgramKey: dgKey,
+      claudeKey,
+      goal,
+      profile: localStorage.getItem("profile") || "",
+      quick: QUICK.map(([es]) => es),
+      emit: onEvent,
+    });
+    await session.start();
   } catch (err) {
     await stop();
     alert(`Не получилось начать: ${err.message}`);
     return;
   }
 
-  setStatus("Слушаю");
-  stt.closed.then(() => {
+  setStatus("Слушаю · тап по своей фразе — запомню твой голос");
+  session.closed.then(() => {
     if (audioCtx) setStatus("Связь с Deepgram потеряна", true);
   });
 
   const source = audioCtx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(audioCtx, "pcm-worklet");
   node.port.onmessage = ({ data }) => {
-    stt?.send(data.pcm);
+    session?.send(data.pcm);
     $("level").style.width = `${Math.min(100, data.rms * 400)}%`;
   };
   source.connect(node);
@@ -256,14 +249,9 @@ async function stop() {
   stream = null;
   wakeLock = null;
   document.body.classList.remove("in-call");
-  const [s, t] = [stt, translator];
-  stt = null;
-  await s?.close();
-  await Promise.race([Promise.all(pending), new Promise((r) => setTimeout(r, 5000))]);
-  t?.close();
-  suggester?.close();
-  suggester = null;
-  if (translator === t) translator = null;
+  const current = session;
+  await current?.stop();
+  if (session === current) session = null;
 }
 
 $("start").onclick = () => start();

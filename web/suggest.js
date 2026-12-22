@@ -3,6 +3,7 @@
 // чтобы первый вариант появлялся раньше. Новая фраза собеседника отменяет старые варианты.
 // Наружу: suggestions {utterance_id, items: [{es, ru}], final, ms?}.
 import Anthropic from "./vendor/anthropic-sdk-1.24.0.js";
+import { formatTurn } from "./translate.js";
 
 const MODEL = "claude-haiku-5-5";
 const HISTORY_TURNS = 6;
@@ -24,6 +25,7 @@ Rules:
 - Always address the other person with "tú": puedes, dime, repite, perdona, tu. Never usted forms: puede, dígame, perdone, su.
 - Complete phrases, no "...". At most 8 words, simple words, present or past tense, no subjunctive.
 - Answer what was just said and move toward the conversation goal.
+- Do not repeat what the user has already said in the conversation.
 - Use facts from the user profile and goal exactly. Never invent personal data: if a fact is unknown, suggest a reply that does not need it.
 - Names: as written in the profile.
 - In Spanish write dates, times and prices in words, because the user reads them aloud ("el catorce de marzo", "a las nueve y media").
@@ -43,8 +45,8 @@ export class Suggester {
     if (this.profile) parts.push(`User profile (in Russian):\n${this.profile}`);
     if (this.goal) parts.push(`Conversation goal (the user's own words, in Russian): ${this.goal}`);
     if (history.length) {
-      const turns = history.slice(-HISTORY_TURNS).map(([es, ru]) => `- ${es} (${ru})`).join("\n");
-      parts.push(`Earlier the other person said:\n${turns}`);
+      const turns = history.slice(-HISTORY_TURNS).map(formatTurn).join("\n");
+      parts.push(`Conversation so far:\n${turns}`);
     }
     parts.push(`The other person just said:\n${textEs}`);
     return parts.join("\n\n");

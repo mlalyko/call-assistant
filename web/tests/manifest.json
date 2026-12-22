@@ -318,5 +318,225 @@
         "end": 52.2
       }
     ]
+  },
+  {
+    "id": "medico2",
+    "title": "Педиатр: разговор на два голоса",
+    "voice": "Alvaro",
+    "file": "medico2.m4a",
+    "duration": 70.4,
+    "lines": [
+      {
+        "es": "Centro de Salud Los Rosales, buenos días. Le atiende Carmen.",
+        "ru": "Центр здоровья Лос-Росалес, добрый день. Вас слушает Кармен.",
+        "pause": 0.9,
+        "start": 1.0,
+        "end": 6.62
+      },
+      {
+        "es": "Hola, buenos días. Quiero pedir cita para mi hijo.",
+        "ru": "Здравствуйте. Хочу записать сына на приём.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 7.52,
+        "end": 12.51
+      },
+      {
+        "es": "Muy bien. ¿Me dice el nombre completo del niño?",
+        "ru": "Хорошо. Скажите полное имя ребёнка.",
+        "pause": 0.8,
+        "start": 13.31,
+        "end": 17.84
+      },
+      {
+        "es": "¿Puedes repetir, por favor?",
+        "ru": "Можешь повторить?",
+        "pause": 0.8,
+        "who": "me",
+        "start": 18.64,
+        "end": 21.33
+      },
+      {
+        "es": "Sí, claro. El nombre completo del niño.",
+        "ru": "Да, конечно. Полное имя ребёнка.",
+        "pause": 0.9,
+        "start": 22.13,
+        "end": 26.84
+      },
+      {
+        "es": "Mark Petrov.",
+        "ru": "Марк Петров.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 27.74,
+        "end": 29.61
+      },
+      {
+        "es": "¿Y la fecha de nacimiento?",
+        "ru": "А дата рождения?",
+        "pause": 1.0,
+        "start": 30.41,
+        "end": 32.76
+      },
+      {
+        "es": "El catorce de marzo de dos mil diecinueve.",
+        "ru": "14 марта 2019.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 33.76,
+        "end": 37.07
+      },
+      {
+        "es": "Vale. ¿Qué le pasa al niño?",
+        "ru": "Так. Что с ребёнком?",
+        "pause": 1.0,
+        "start": 37.87,
+        "end": 41.35
+      },
+      {
+        "es": "Tiene fiebre y le duele la garganta.",
+        "ru": "У него температура и болит горло.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 42.35,
+        "end": 45.26
+      },
+      {
+        "es": "Tengo hueco el martes a las nueve y media, o el jueves a las doce y cuarto.",
+        "ru": "Есть окно во вторник в 9:30 или в четверг в 12:15.",
+        "pause": 1.2,
+        "start": 46.06,
+        "end": 51.0
+      },
+      {
+        "es": "El martes me va bien.",
+        "ru": "Вторник мне подходит.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 52.2,
+        "end": 54.38
+      },
+      {
+        "es": "Perfecto, le apunto el martes. Traiga la tarjeta sanitaria.",
+        "ru": "Отлично, записываю на вторник. Принесите медицинскую карту.",
+        "pause": 1.0,
+        "start": 55.18,
+        "end": 60.75
+      },
+      {
+        "es": "Vale, gracias. Hasta luego.",
+        "ru": "Хорошо, спасибо. До свидания.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 61.75,
+        "end": 65.74
+      },
+      {
+        "es": "Hasta luego.",
+        "ru": "До свидания.",
+        "pause": 2,
+        "start": 66.54,
+        "end": 68.41
+      }
+    ]
+  },
+  {
+    "id": "tienda2",
+    "title": "Магазин: разговор на два голоса",
+    "voice": "Ximena",
+    "file": "tienda2.m4a",
+    "duration": 54.2,
+    "lines": [
+      {
+        "es": "Hola, quiero devolver esta camiseta.",
+        "ru": "Здравствуйте, хочу вернуть эту футболку.",
+        "pause": 0.9,
+        "who": "me",
+        "start": 1.0,
+        "end": 4.26
+      },
+      {
+        "es": "Hola. ¿Tienes el ticket de compra?",
+        "ru": "Привет. У тебя есть чек?",
+        "pause": 0.8,
+        "start": 5.16,
+        "end": 8.96
+      },
+      {
+        "es": "Sí, aquí está.",
+        "ru": "Да, вот он.",
+        "pause": 0.9,
+        "who": "me",
+        "start": 9.76,
+        "end": 12.11
+      },
+      {
+        "es": "¿Qué le pasa a la camiseta?",
+        "ru": "Что не так с футболкой?",
+        "pause": 0.8,
+        "start": 13.01,
+        "end": 15.48
+      },
+      {
+        "es": "Es pequeña. ¿Tienes una talla más grande?",
+        "ru": "Она маленькая. Есть размер побольше?",
+        "pause": 1.0,
+        "who": "me",
+        "start": 16.28,
+        "end": 20.46
+      },
+      {
+        "es": "Déjame mirar. Sí, tengo la talla L en azul y en negro.",
+        "ru": "Сейчас посмотрю. Да, есть L в синем и чёрном.",
+        "pause": 0.8,
+        "start": 21.46,
+        "end": 27.0
+      },
+      {
+        "es": "Más despacio, por favor.",
+        "ru": "Помедленнее, пожалуйста.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 27.8,
+        "end": 30.51
+      },
+      {
+        "es": "Tengo la talla L. En azul o en negro.",
+        "ru": "Есть размер L. Синяя или чёрная.",
+        "pause": 0.8,
+        "start": 31.31,
+        "end": 35.66
+      },
+      {
+        "es": "En negro, por favor.",
+        "ru": "Чёрную, пожалуйста.",
+        "pause": 0.9,
+        "who": "me",
+        "start": 36.46,
+        "end": 38.9
+      },
+      {
+        "es": "Perfecto. Es el mismo precio, así que no tienes que pagar nada.",
+        "ru": "Отлично. Цена та же, так что доплачивать не нужно.",
+        "pause": 0.8,
+        "start": 39.8,
+        "end": 45.35
+      },
+      {
+        "es": "Muchas gracias.",
+        "ru": "Большое спасибо.",
+        "pause": 0.8,
+        "who": "me",
+        "start": 46.15,
+        "end": 48.16
+      },
+      {
+        "es": "A ti. ¡Que vaya bien!",
+        "ru": "Тебе спасибо. Всего хорошего!",
+        "pause": 2,
+        "start": 48.96,
+        "end": 52.23
+      }
+    ]
   }
 ]

@@ -4,7 +4,9 @@
 // - Results is_final=true — кусок зафиксирован;
 // - Results speech_final=true — пауза дольше endpointing, фраза закончена;
 // - UtteranceEnd — страховка, если speech_final не пришёл (шум).
-// Наружу: transcript.partial {utterance_id, text, committed} и transcript.final {utterance_id, text, lag_ms}.
+// Наружу: transcript.partial {utterance_id, text, committed, speaker} и
+// transcript.final {utterance_id, text, lag_ms, speaker}. speaker — номер голоса от Deepgram (diarize):
+// за кем большинство слов фразы; номера стабильны в пределах одного соединения.
 // lag_ms — сколько аудио ушло после конца последнего слова к моменту «фраза закончена».
 
 const SAMPLE_RATE = 16000;
@@ -23,6 +25,7 @@ export function listenUrl(language = "es") {
     vad_events: "true",
     smart_format: "true",
     punctuate: "true",
+    diarize: "true",
   });
   return `wss://api.deepgram.com/v1/listen?${params}`;
 }
@@ -37,6 +40,7 @@ export class DeepgramStream {
     this.utteranceId = 0;
     this.sentBytes = 0;
     this.lastWordEnd = null;
+    this.speakerWords = new Map(); // номер голоса → сколько слов зафиксированных кусков фразы
     this.closed = null; // Promise, которая выполняется, когда Deepgram закрыл поток
   }
 
@@ -88,25 +92,29 @@ export class DeepgramStream {
   onResults(message) {
     const alternative = message.channel.alternatives[0];
     const text = alternative.transcript.trim();
+    const words = alternative.words || [];
     if (message.is_final) {
       if (text) {
         this.committed.push(text);
-        const words = alternative.words || [];
+        for (const w of words) count(this.speakerWords, w.speaker);
         if (words.length) this.lastWordEnd = words[words.length - 1].end;
-        this.partial(this.committed.join(" "));
+        this.partial(this.committed.join(" "), this.speakerWords);
       }
       if (message.speech_final) this.finish(this.lastWordEnd);
     } else if (text) {
-      this.partial([...this.committed, text].join(" "));
+      const counts = new Map(this.speakerWords);
+      for (const w of words) count(counts, w.speaker);
+      this.partial([...this.committed, text].join(" "), counts);
     }
   }
 
-  partial(text) {
+  partial(text, counts) {
     this.emit({
       type: "transcript.partial",
       utterance_id: this.utteranceId,
       text,
       committed: this.committed.join(" "),
+      speaker: majority(counts),
     });
   }
 
@@ -117,9 +125,22 @@ export class DeepgramStream {
       utterance_id: this.utteranceId,
       text: this.committed.join(" "),
       lag_ms: end == null ? null : Math.round((this.audioSeconds - end) * 1000),
+      speaker: majority(this.speakerWords),
     };
     this.committed = [];
+    this.speakerWords = new Map();
     this.utteranceId += 1;
     this.emit(event);
   }
+}
+
+function count(counts, speaker) {
+  if (speaker == null) return;
+  counts.set(speaker, (counts.get(speaker) || 0) + 1);
+}
+
+function majority(counts) {
+  let best = null;
+  for (const [speaker, n] of counts) if (best == null || n > counts.get(best)) best = speaker;
+  return best;
 }
