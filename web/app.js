@@ -8,14 +8,6 @@ const $ = (id) => document.getElementById(id);
 // ?debug в адресе — показать задержки распознавания и перевода.
 if (new URLSearchParams(location.search).has("debug")) document.body.classList.add("debug");
 
-const TEMPLATES = [
-  ["Врач", "Записать сына к педиатру"],
-  ["Школа", "Звонок из школы сына"],
-  ["Футбол", "Футбольный клуб сына: тренировки и оплата"],
-  ["Магазин", "Магазин: покупка, возврат или обмен размера"],
-  ["Курьер", "Доставка посылки"],
-];
-
 const WHY = { match: "по подсказке", voice: "по голосу", manual: "вручную", button: "кнопкой" };
 const TALK_IDLE = "🎙 Я говорю";
 const HOLD_MS = 400; // дольше — это удержание: отпустил, и кнопка выключилась
@@ -26,13 +18,6 @@ let audioCtx = null;
 let stream = null;
 let wakeLock = null;
 
-// ---------- экран перед звонком ----------
-for (const [label, goal] of TEMPLATES) {
-  const b = document.createElement("button");
-  b.textContent = label;
-  b.onclick = () => { $("goal").value = goal; };
-  $("templates").append(b);
-}
 
 // ---------- цель голосом: держи, пока говоришь, или нажми — скажи — нажми ----------
 let dictation = null;

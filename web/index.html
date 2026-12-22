@@ -44,9 +44,6 @@
     .goalbox .row { display: flex; justify-content: flex-end; padding: 6px; }
     #dictate { font-size: 16px; font-weight: 600; padding: 10px 16px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); touch-action: none; }
     #dictate.on { background: var(--green); color: white; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chips button { font-size: 16px; font-weight: 500; padding: 10px 16px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); }
-    .chips button:active { background: var(--accent-soft); }
     .group { overflow: hidden; }
     details { padding: 0 16px; border-top: 1px solid var(--line); }
     details:first-child { border-top: 0; }
@@ -147,7 +144,6 @@
         <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>
         <div class="row"><button id="dictate" type="button">🎙 Надиктовать</button></div>
       </div>
-      <div class="chips" id="templates"></div>
       <div class="card group">
         <details>
           <summary>Обо мне</summary>
