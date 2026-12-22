@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Call Assistant — тестовые диалоги</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; }
+    body { margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px 32px; display: flex; flex-direction: column; gap: 12px; }
+    h1 { font-size: 20px; margin: 0; }
+    p.hint { margin: 0; font-size: 15px; opacity: .7; }
+    label { font-size: 16px; display: flex; gap: 8px; align-items: center; }
+    .card { border: 1px solid #8884; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .head { display: flex; align-items: center; gap: 12px; }
+    .head div { flex: 1; }
+    .title { font-size: 18px; font-weight: 600; }
+    .meta { font-size: 14px; opacity: .6; }
+    button { font-size: 18px; font-weight: 600; padding: 14px 18px; border: 0; border-radius: 12px; background: #0a84ff; color: white; min-width: 110px; }
+    button.playing { background: #ff3b30; }
+    ol { margin: 0; padding-left: 22px; display: none; flex-direction: column; gap: 8px; }
+    .card.open ol { display: flex; }
+    li { font-size: 15px; opacity: .55; }
+    li.now { opacity: 1; font-weight: 600; }
+    li .ru { display: block; font-weight: 400; opacity: .8; }
+    body.hide-text li { display: none; }
+    body.hide-text li.now { display: list-item; }
+  </style>
+</head>
+<body>
+  <h1>Тестовые диалоги</h1>
+  <p class="hint">Включи на втором телефоне на полную громкость и положи рядом с Duo, как при звонке на громкой. Паузы между репликами — место для твоего ответа.</p>
+  <label><input type="checkbox" id="hideText"> Показывать только текущую реплику</label>
+  <div id="list"></div>
+  <audio id="player" preload="none"></audio>
+  <script>
+    const player = document.getElementById("player");
+    const list = document.getElementById("list");
+    let current = null; // {entry, card, button}
+
+    document.getElementById("hideText").addEventListener("change", (e) => {
+      document.body.classList.toggle("hide-text", e.target.checked);
+    });
+
+    function stopCurrent() {
+      if (!current) return;
+      player.pause();
+      current.button.textContent = "▶ Играть";
+      current.button.classList.remove("playing");
+      current.card.querySelectorAll("li").forEach((li) => li.classList.remove("now"));
+      current = null;
+    }
+
+    player.addEventListener("timeupdate", () => {
+      if (!current) return;
+      const t = player.currentTime;
+      current.entry.lines.forEach((line, i) => {
+        const next = current.entry.lines[i + 1];
+        const active = t >= line.start && (!next || t < next.start);
+        current.card.querySelectorAll("li")[i].classList.toggle("now", active);
+      });
+    });
+    player.addEventListener("ended", stopCurrent);
+
+    fetch("tests/manifest.json").then((r) => r.json()).then((manifest) => {
+      for (const entry of manifest) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="head">
+            <div><div class="title"></div><div class="meta"></div></div>
+            <button>▶ Играть</button>
+          </div>
+          <ol></ol>`;
+        card.querySelector(".title").textContent = entry.title;
+        card.querySelector(".meta").textContent = `${entry.voice} · ${Math.round(entry.duration)} с · ${entry.lines.length} реплик`;
+        const ol = card.querySelector("ol");
+        for (const line of entry.lines) {
+          const li = document.createElement("li");
+          li.textContent = line.es;
+          const ru = document.createElement("span");
+          ru.className = "ru";
+          ru.textContent = line.ru;
+          li.append(ru);
+          ol.append(li);
+        }
+        const button = card.querySelector("button");
+        button.addEventListener("click", () => {
+          const wasThis = current && current.entry === entry;
+          stopCurrent();
+          if (wasThis) return;
+          current = { entry, card, button };
+          card.classList.add("open");
+          player.src = `tests/${entry.file}`;
+          player.play();
+          button.textContent = "■ Стоп";
+          button.classList.add("playing");
+        });
+        card.querySelector(".head div").addEventListener("click", () => card.classList.toggle("open"));
+        list.append(card);
+      }
+    });
+  </script>
+</body>
+</html>

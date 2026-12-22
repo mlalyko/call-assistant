@@ -1,0 +1,235 @@
+[
+  {
+    "id": "medico",
+    "title": "Запись сына к педиатру",
+    "voice": "es-ES-ElviraNeural",
+    "lines": [
+      {
+        "es": "Centro de Salud Los Rosales, buenos días. Le atiende Carmen.",
+        "ru": "Центр здоровья Лос-Росалес, добрый день. Вас слушает Кармен.",
+        "pause": 4
+      },
+      {
+        "es": "Muy bien. ¿Me dice el nombre completo del niño, por favor?",
+        "ru": "Хорошо. Скажите, пожалуйста, полное имя ребёнка.",
+        "pause": 5
+      },
+      {
+        "es": "¿Y la fecha de nacimiento?",
+        "ru": "А дату рождения?",
+        "pause": 5
+      },
+      {
+        "es": "Vale. ¿Qué le pasa al niño? ¿Tiene fiebre?",
+        "ru": "Так. Что с ребёнком? У него температура?",
+        "pause": 6
+      },
+      {
+        "es": "Con la pediatra tengo hueco el martes a las nueve y media, o el jueves a las doce y cuarto. ¿Qué día le viene mejor?",
+        "ru": "У педиатра есть окно во вторник в 9:30 или в четверг в 12:15. Какой день вам удобнее?",
+        "pause": 5
+      },
+      {
+        "es": "Perfecto, le apunto el martes a las nueve y media. Traiga la tarjeta sanitaria del niño, por favor.",
+        "ru": "Отлично, записываю на вторник на 9:30. Возьмите, пожалуйста, медицинскую карту ребёнка.",
+        "pause": 4
+      },
+      {
+        "es": "¿Le confirmo por mensaje a este número de teléfono?",
+        "ru": "Подтвердить вам сообщением на этот номер телефона?",
+        "pause": 4
+      },
+      {
+        "es": "De nada. Hasta luego.",
+        "ru": "Не за что. До свидания.",
+        "pause": 2
+      }
+    ]
+  },
+  {
+    "id": "colegio",
+    "title": "Звонок из школы",
+    "voice": "es-ES-XimenaNeural",
+    "lines": [
+      {
+        "es": "Hola, buenas tardes. Le llamo del colegio Miguel Hernández. ¿Es usted el padre de Daniel?",
+        "ru": "Здравствуйте, добрый день. Звоню из школы Мигеля Эрнандеса. Вы отец Даниэля?",
+        "pause": 4
+      },
+      {
+        "es": "No se preocupe, el niño está bien. Le llamo porque hoy no ha traído la autorización para la excursión del viernes.",
+        "ru": "Не волнуйтесь, с ребёнком всё в порядке. Звоню, потому что сегодня он не принёс разрешение на экскурсию в пятницу.",
+        "pause": 5
+      },
+      {
+        "es": "Tiene que firmarla y devolverla antes del jueves. Además, la excursión cuesta doce euros.",
+        "ru": "Её нужно подписать и вернуть до четверга. Кроме того, экскурсия стоит 12 евро.",
+        "pause": 5
+      },
+      {
+        "es": "Puede pagar en efectivo en secretaría, o por transferencia. El número de cuenta está en la circular.",
+        "ru": "Оплатить можно наличными в секретариате или переводом. Номер счёта указан в объявлении.",
+        "pause": 5
+      },
+      {
+        "es": "La excursión es al museo de ciencias. Salimos a las ocho y media y volvemos sobre las cuatro.",
+        "ru": "Экскурсия в научный музей. Выезжаем в 8:30, возвращаемся около 16:00.",
+        "pause": 4
+      },
+      {
+        "es": "Tiene que llevar almuerzo y una botella de agua.",
+        "ru": "Нужно взять с собой обед и бутылку воды.",
+        "pause": 4
+      },
+      {
+        "es": "Muy bien. Gracias a usted, que tenga buena tarde.",
+        "ru": "Хорошо. Спасибо вам, хорошего дня.",
+        "pause": 2
+      }
+    ]
+  },
+  {
+    "id": "futbol",
+    "title": "Футбольный клуб: тренировки и взнос",
+    "voice": "es-ES-AlvaroNeural",
+    "lines": [
+      {
+        "es": "¡Hola! Soy Javi, el coordinador de la escuela de fútbol. Te llamo por la inscripción de tu hijo.",
+        "ru": "Привет! Я Хави, координатор футбольной школы. Звоню по поводу записи твоего сына.",
+        "pause": 4
+      },
+      {
+        "es": "Ya tenemos plaza en el equipo alevín. Los entrenamientos son lunes y miércoles de seis a siete y media.",
+        "ru": "Место в команде алевинов уже есть. Тренировки по понедельникам и средам с 18:00 до 19:30.",
+        "pause": 5
+      },
+      {
+        "es": "Los partidos son los sábados por la mañana, normalmente a las diez.",
+        "ru": "Матчи по субботам утром, обычно в 10:00.",
+        "pause": 4
+      },
+      {
+        "es": "La cuota es de cuarenta y cinco euros al mes, y la equipación son sesenta euros, se paga una vez.",
+        "ru": "Взнос 45 евро в месяц, форма 60 евро, оплачивается один раз.",
+        "pause": 6
+      },
+      {
+        "es": "Necesito una foto del niño, una copia del NIE y el certificado médico. ¿Me lo puedes mandar por WhatsApp?",
+        "ru": "Мне нужны фото ребёнка, копия NIE и медицинская справка. Можешь прислать в WhatsApp?",
+        "pause": 5
+      },
+      {
+        "es": "Genial. Entonces os espero el lunes a las seis menos cuarto en el campo municipal.",
+        "ru": "Отлично. Тогда жду вас в понедельник в 17:45 на муниципальном поле.",
+        "pause": 4
+      },
+      {
+        "es": "¡Venga, hasta el lunes!",
+        "ru": "Давай, до понедельника!",
+        "pause": 2
+      }
+    ]
+  },
+  {
+    "id": "entrega",
+    "title": "Курьер с посылкой",
+    "voice": "es-ES-AlvaroNeural",
+    "lines": [
+      {
+        "es": "Hola, buenas. Soy el repartidor de SEUR. Tengo un paquete para usted.",
+        "ru": "Здравствуйте. Я курьер SEUR. У меня для вас посылка.",
+        "pause": 4
+      },
+      {
+        "es": "Estoy en la calle, pero no encuentro el portal. ¿Me confirma la dirección?",
+        "ru": "Я на улице, но не могу найти подъезд. Подтвердите адрес?",
+        "pause": 6
+      },
+      {
+        "es": "Vale, número veintitrés. ¿Qué piso y qué puerta?",
+        "ru": "Так, дом 23. Какой этаж и какая квартира?",
+        "pause": 5
+      },
+      {
+        "es": "El telefonillo no funciona. ¿Puede bajar usted, o se lo dejo al vecino?",
+        "ru": "Домофон не работает. Можете спуститься, или оставить соседу?",
+        "pause": 5
+      },
+      {
+        "es": "De acuerdo, le espero abajo dos minutos. Tengo que irme rápido, que voy con retraso.",
+        "ru": "Хорошо, жду вас внизу две минуты. Мне нужно быстро ехать, я опаздываю.",
+        "pause": 3
+      }
+    ]
+  },
+  {
+    "id": "tienda",
+    "title": "Магазин одежды: возврат и размер",
+    "voice": "es-ES-XimenaNeural",
+    "lines": [
+      {
+        "es": "Hola, ¿qué tal? ¿Le puedo ayudar en algo?",
+        "ru": "Здравствуйте, как дела? Могу чем-то помочь?",
+        "pause": 5
+      },
+      {
+        "es": "Vale, una devolución. ¿Tiene el ticket de compra?",
+        "ru": "Так, возврат. У вас есть чек?",
+        "pause": 4
+      },
+      {
+        "es": "Sin ticket no le puedo devolver el dinero, pero sí se lo puedo cambiar por otra talla.",
+        "ru": "Без чека я не могу вернуть деньги, но могу обменять на другой размер.",
+        "pause": 5
+      },
+      {
+        "es": "Esta sudadera la tenemos en la talla doce y en la catorce. ¿Para qué edad es?",
+        "ru": "Эта толстовка есть в размере 12 и 14. На какой возраст?",
+        "pause": 5
+      },
+      {
+        "es": "Entonces mejor la catorce, que estas tallan pequeño. El probador está al fondo a la derecha.",
+        "ru": "Тогда лучше 14, они маломерят. Примерочная в конце справа.",
+        "pause": 4
+      },
+      {
+        "es": "Perfecto. ¿Necesita una bolsa? Son diez céntimos.",
+        "ru": "Отлично. Нужен пакет? 10 центов.",
+        "pause": 3
+      }
+    ]
+  },
+  {
+    "id": "averia",
+    "title": "Мастер по интернету (быстрая речь)",
+    "voice": "es-ES-AlvaroNeural",
+    "rate": "+20%",
+    "lines": [
+      {
+        "es": "Buenas, le llamo de Movistar por la avería de fibra que abrió ayer, la incidencia número cuatro, ocho, siete, dos, uno.",
+        "ru": "Добрый день, звоню из Movistar по поводу поломки оптоволокна, о которой вы сообщили вчера, заявка номер 48721.",
+        "pause": 5
+      },
+      {
+        "es": "Mire, el técnico puede pasar mañana entre las nueve y las dos, o el viernes por la tarde, de cuatro a ocho.",
+        "ru": "Смотрите, мастер может приехать завтра с 9 до 14 или в пятницу вечером с 16 до 20.",
+        "pause": 5
+      },
+      {
+        "es": "¿Hay alguien mayor de edad en casa a esa hora? Es obligatorio que haya alguien para abrir.",
+        "ru": "Будет ли дома кто-то совершеннолетний в это время? Обязательно, чтобы кто-то открыл.",
+        "pause": 5
+      },
+      {
+        "es": "Antes de que venga, apague el router, espere treinta segundos y vuelva a encenderlo, a ver si se arregla.",
+        "ru": "До его приезда выключите роутер, подождите 30 секунд и включите снова — вдруг заработает.",
+        "pause": 5
+      },
+      {
+        "es": "Si se soluciona, me llama al mil cuatro y cancelamos la cita. Si no, el técnico le llamará media hora antes.",
+        "ru": "Если заработает, позвоните на 1004, и мы отменим визит. Если нет, мастер позвонит за полчаса.",
+        "pause": 3
+      }
+    ]
+  }
+]

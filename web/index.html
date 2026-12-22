@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Call Assistant</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; --muted: #8888; --line: #8884; --accent: #0a84ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); height: 100dvh; display: flex; flex-direction: column; gap: 12px; }
+    button { font: inherit; border: 0; border-radius: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+    .primary { font-size: 22px; font-weight: 600; padding: 20px; background: var(--accent); color: white; }
+    .primary.stop { background: #ff3b30; }
+
+    /* --- экран перед звонком --- */
+    #setup { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    #setup h1 { font-size: 22px; margin: 0; }
+    #goal { font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); min-height: 84px; resize: none; background: transparent; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips button { font-size: 16px; padding: 10px 14px; background: #8882; }
+    details { font-size: 15px; }
+    details label { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    #setup .primary { margin-top: auto; }
+    a { font-size: 15px; }
+    #keys input { flex: 1; font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; min-width: 0; }
+    .note { margin: 6px 0 0; opacity: .6; }
+
+    /* --- экран разговора --- */
+    #call { display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+    body.in-call #setup { display: none; }
+    body.in-call #call { display: flex; }
+    .bar { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    .bar .goal { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
+    .meter { width: 56px; height: 8px; border-radius: 4px; background: #8883; overflow: hidden; }
+    .meter > div { height: 100%; width: 0; background: #34c759; }
+    #status { font-size: 14px; }
+    #status.error { color: #ff3b30; }
+
+    #transcript { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
+    .utt { display: flex; flex-direction: column; gap: 4px; opacity: .55; }
+    .utt.last { opacity: 1; }
+    .utt .ru { font-size: 20px; line-height: 1.3; font-weight: 600; }
+    .utt.last .ru { font-size: 28px; }
+    .utt .ru.draft { opacity: .55; font-style: italic; font-weight: 500; }
+    .utt .es { font-size: 15px; color: var(--muted); }
+    .utt .es.draft { font-style: italic; }
+    .ms { font-size: 11px; opacity: .6; margin-left: 6px; font-style: normal; font-weight: 400; }
+
+    .quick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .quick button { flex: none; text-align: left; padding: 10px 12px; background: #8882; display: flex; flex-direction: column; gap: 2px; }
+    .quick b { font-size: 16px; }
+    .quick span { font-size: 12px; opacity: .7; }
+
+    /* --- фраза крупно для чтения вслух --- */
+    #reader { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; gap: 24px; padding: 32px 24px; background: Canvas; z-index: 10; }
+    #reader.open { display: flex; }
+    #reader .es { font-size: 44px; font-weight: 700; line-height: 1.2; }
+    #reader .ru { font-size: 20px; opacity: .7; }
+    #reader .hint { font-size: 14px; opacity: .5; }
+  </style>
+</head>
+<body>
+  <section id="setup">
+    <h1>О чём разговор?</h1>
+    <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>
+    <div class="chips" id="templates"></div>
+    <details>
+      <summary>Настройки микрофона</summary>
+      <label><input type="checkbox" id="ec" checked> echoCancellation</label>
+      <label><input type="checkbox" id="ns" checked> noiseSuppression</label>
+      <label><input type="checkbox" id="agc" checked> autoGainControl</label>
+    </details>
+    <details id="keys">
+      <summary>Ключи API — <span id="keysState"></span></summary>
+      <p class="note">Хранятся только на этом устройстве. Вставь из буфера.</p>
+      <label>Deepgram <input type="password" id="key-deepgram" autocomplete="off" spellcheck="false"></label>
+      <label>Anthropic <input type="password" id="key-anthropic" autocomplete="off" spellcheck="false"></label>
+    </details>
+    <a href="tests.html">Тестовые диалоги для второго телефона →</a>
+    <button class="primary" id="start">Начать</button>
+  </section>
+
+  <section id="call">
+    <div class="bar">
+      <div class="goal" id="goalLabel"></div>
+      <div class="meter"><div id="level"></div></div>
+    </div>
+    <div id="status">Подключаюсь…</div>
+    <div id="transcript"></div>
+    <div class="quick" id="quick"></div>
+    <button class="primary stop" id="stop">Закончить</button>
+  </section>
+
+  <div id="reader">
+    <div class="es"></div>
+    <div class="ru"></div>
+    <div class="hint">Нажми, чтобы закрыть</div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
