@@ -49,4 +49,4 @@ node --env-file=.env scripts/web_pipeline_check.mjs medico
 node --env-file=.env scripts/button_check.mjs ru.wav es.wav
 ```
 
-Та же логика на Python (`app/`) — для `scripts/stt_check.py` и `scripts/pipeline_check.py`.
+Python в проекте только для озвучки тестовых диалогов (`scripts/make_test_audio.py`).

@@ -1,5 +1,4 @@
 // Потоковое распознавание через Deepgram прямо из браузера: сборка фраз из Results / UtteranceEnd.
-// Та же логика, что в app/stt.py (стенд для замеров):
 // - Results is_final=false — черновик текущего куска, может меняться;
 // - Results is_final=true — кусок зафиксирован;
 // - Results speech_final=true — пауза дольше endpointing, фраза закончена;

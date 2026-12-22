@@ -2,11 +2,8 @@
 // Модель пишет три строки «испанский | русский»; строки показываем по мере готовности,
 // чтобы первый вариант появлялся раньше. Новая фраза собеседника отменяет старые варианты.
 // Наружу: suggestions {utterance_id, items: [{es, ru}], final, ms?}.
-import Anthropic from "./vendor/anthropic-sdk-1.24.0.js";
-import { formatTurn } from "./translate.js";
+import { client, context, isAbort, parseLines, stream as ask } from "./llm.js";
 
-const MODEL = "claude-haiku-5-5";
-const HISTORY_TURNS = 6;
 const COUNT = 3;
 
 const SYSTEM = `You suggest what the user can say next in a live Spanish conversation.
@@ -38,7 +35,7 @@ Rules:
 
 export class Suggester {
   constructor(apiKey, emit, goal = "", profile = "") {
-    this.client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    this.client = client(apiKey);
     this.emit = emit;
     this.goal = goal.trim();
     this.profile = profile.trim();
@@ -46,36 +43,20 @@ export class Suggester {
   }
 
   prompt(history, textEs) {
-    const parts = [];
-    parts.push(this.profile
-      ? `User profile (in Russian):\n${this.profile}`
-      : "User profile: empty. The user's name, the child's name, dates and numbers are unknown: do not write any of them.");
-    if (this.goal) parts.push(`Conversation goal (the user's own words, in Russian): ${this.goal}`);
-    if (history.length) {
-      const turns = history.slice(-HISTORY_TURNS).map(formatTurn).join("\n");
-      parts.push(`Conversation so far:\n${turns}`);
-    }
-    parts.push(`The other person just said:\n${textEs}`);
-    return parts.join("\n\n");
+    const parts = context({ profile: this.profile, goal: this.goal, history });
+    return [...parts, `The other person just said:\n${textEs}`].join("\n\n");
   }
 
   /** Новая законченная фраза: отменить прошлые варианты и попросить новые. */
   suggest(utteranceId, textEs, history = []) {
     this.current?.abort();
     const started = performance.now();
-    const stream = this.client.messages.stream({
-      model: MODEL,
-      max_tokens: 300,
-      system: SYSTEM,
-      thinking: { type: "disabled" },
-      output_config: { effort: "low" },
-      messages: [{ role: "user", content: this.prompt(history, textEs) }],
-    });
+    const stream = ask(this.client, { system: SYSTEM, maxTokens: 300, prompt: this.prompt(history, textEs) });
     this.current = stream;
     let text = "";
     let shown = 0;
     const send = (final) => {
-      const items = parse(text, final);
+      const items = parseLines(text, final, COUNT);
       if (!final && items.length === shown) return;
       shown = items.length;
       const event = { type: "suggestions", utterance_id: utteranceId, items, final };
@@ -91,7 +72,7 @@ export class Suggester {
         if (message.stop_reason !== "refusal") send(true);
       },
       (err) => {
-        if (err instanceof Anthropic.APIUserAbortError) return;
+        if (isAbort(err)) return;
         this.emit({ type: "error", message: `Варианты: ${err.message}` });
       },
     );
@@ -101,15 +82,4 @@ export class Suggester {
     this.current?.abort();
     this.current = null;
   }
-}
-
-/** Строки «es | ru»; последнюю недописанную строку берём, только когда ответ закончен. */
-export function parse(text, final) {
-  const lines = text.split("\n");
-  if (!final) lines.pop();
-  return lines
-    .map((line) => line.split("|").map((s) => s.trim()))
-    .filter(([es, ru]) => es && ru)
-    .slice(0, COUNT)
-    .map(([es, ru]) => ({ es, ru }));
 }

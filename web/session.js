@@ -99,8 +99,9 @@ export class CallSession {
     }, KEEPALIVE_EVERY_MS);
   }
 
+  /** Выполняется, когда Deepgram закрыл любой из потоков: без любого из них разговор не работает. */
   get closed() {
-    return this.stt.closed;
+    return Promise.race([this.stt.closed, this.mine.es.closed, this.mine.ru.closed]);
   }
 
   send(pcm) {

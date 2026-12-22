@@ -18,7 +18,6 @@ let audioCtx = null;
 let stream = null;
 let wakeLock = null;
 
-
 // ---------- цель голосом: держи, пока говоришь, или нажми — скажи — нажми ----------
 let dictation = null;
 let dictateDown = 0;
@@ -95,7 +94,7 @@ function showKeysState() {
 }
 showKeysState();
 
-// ---------- готовые фразы и режим чтения ----------
+// ---------- фраза крупно, для чтения вслух ----------
 function openReader(es, ru) {
   $("reader").querySelector(".es").textContent = es;
   $("reader").querySelector(".ru").textContent = ru;
@@ -104,9 +103,14 @@ function openReader(es, ru) {
 $("reader").onclick = () => $("reader").classList.remove("open");
 
 // ---------- лента реплик ----------
+const LISTENING = "Слушаю · говоришь сам — держи «Я говорю» или нажми";
+let statusTimer = null;
+/** Ошибка видна 6 с и сменяется обычной строкой: разовый сбой перевода не должен висеть весь разговор. */
 function setStatus(text, isError = false) {
+  clearTimeout(statusTimer);
   $("status").textContent = text;
   $("status").classList.toggle("error", isError);
+  if (isError && session) statusTimer = setTimeout(() => session && setStatus(LISTENING), 6000);
 }
 
 function utteranceEl(id) {
@@ -173,9 +177,6 @@ function onTranslation({ utterance_id, seq, text, final, ms }) {
 // Вид кнопки меняют события mine.start / mine.stop.
 let talkDown = 0; // когда нажали; 0 — не держат
 let talkTap = false; // кнопка включена без удержания — выключится следующим нажатием
-function talkOn() {
-  session.mineStart();
-}
 function talkOff() {
   talkDown = 0;
   session?.mineStop();
@@ -191,7 +192,7 @@ $("talk").addEventListener("pointerdown", (e) => {
   if (talkTap) { talkOff(); return; } // второе нажатие в режиме «нажал — сказал — нажал»
   $("talk").setPointerCapture(e.pointerId);
   talkDown = performance.now();
-  talkOn();
+  session.mineStart();
   talkView(true, "Говори… отпусти — готово");
 });
 $("talk").addEventListener("pointerup", () => {
@@ -345,9 +346,12 @@ async function start() {
     return;
   }
 
-  setStatus("Слушаю · говоришь сам — держи или нажми «Я говорю»");
+  setStatus(LISTENING);
   session.closed.then(() => {
-    if (audioCtx) setStatus("Связь с Deepgram потеряна", true);
+    if (!audioCtx) return;
+    clearTimeout(statusTimer);
+    setStatus("Связь с Deepgram потеряна — нажми «Стоп» и начни заново", true);
+    clearTimeout(statusTimer); // эту ошибку не прячем
   });
 
   const source = audioCtx.createMediaStreamSource(stream);
@@ -391,6 +395,9 @@ function showHistoryLink() {
 }
 showHistoryLink();
 $("stop").onclick = () => stop();
+
+// Работа без сети и установка на экран «Домой».
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((err) => console.warn("sw", err));
 
 // Для проверки интерфейса без микрофона: на localhost события можно подать из консоли.
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {

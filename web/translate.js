@@ -1,13 +1,10 @@
-// Перевод реплик собеседника es → ru через Claude Haiku 5.5 прямо из браузера, со стримингом.
-// Та же логика и тот же промпт, что в app/translate.py (стенд для замеров).
+// Перевод реплик собеседника es → ru через Claude прямо из браузера, со стримингом.
 // Черновик: переводим текущий текст фразы, когда он подрос; в полёте не больше двух черновиков,
 // самый старый отменяется. Чистовик: по концу фразы отменяем черновики и переводим целиком.
 // История разговора ([{who: "them"|"me", es, ru}]) живёт в session.js и приходит в каждый вызов.
 // Наружу: translation.delta {utterance_id, seq, text, final, ms?, src_words}.
-import Anthropic from "./vendor/anthropic-sdk-1.24.0.js";
+import { client, context, isAbort, stream as ask } from "./llm.js";
 
-const MODEL = "claude-haiku-5-5";
-const HISTORY_TURNS = 6;
 const MAX_DRAFTS = 2;
 
 const SYSTEM = `You translate what the other person says in a live Spanish conversation into Russian.
@@ -23,8 +20,7 @@ Rules:
 
 export class Translator {
   constructor(apiKey, emit, goal = "") {
-    // Ключ лежит только на этом устройстве; страница — наша, сторонних скриптов на ней нет.
-    this.client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    this.client = client(apiKey);
     this.emit = emit;
     this.goal = goal.trim();
     this.drafts = new Map(); // utterance_id → [MessageStream]
@@ -58,14 +54,7 @@ export class Translator {
   }
 
   prompt(textEs, history) {
-    const parts = [];
-    if (this.goal) parts.push(`Conversation goal (the user's own words, in Russian): ${this.goal}`);
-    if (history.length) {
-      const turns = history.slice(-HISTORY_TURNS).map(formatTurn).join("\n");
-      parts.push(`Recent turns:\n${turns}`);
-    }
-    parts.push(`Translate:\n${textEs}`);
-    return parts.join("\n\n");
+    return [...context({ goal: this.goal, history }), `Translate:\n${textEs}`].join("\n\n");
   }
 
   /** Возвращает {stream, done}: stream — чтобы отменить, done — итоговый перевод или null. */
@@ -73,14 +62,7 @@ export class Translator {
     const seq = ++this.seq;
     const started = performance.now();
     const srcWords = textEs.split(/\s+/).filter(Boolean).length; // сколько слов фразы покрывает перевод
-    const stream = this.client.messages.stream({
-      model: MODEL,
-      max_tokens: 400,
-      system: SYSTEM,
-      thinking: { type: "disabled" },
-      output_config: { effort: "low" },
-      messages: [{ role: "user", content: this.prompt(textEs, history) }],
-    });
+    const stream = ask(this.client, { system: SYSTEM, maxTokens: 400, prompt: this.prompt(textEs, history) });
     let text = "";
     stream.on("text", (delta) => {
       text += delta;
@@ -96,20 +78,11 @@ export class Translator {
         return text.trim();
       },
       (err) => {
-        if (err instanceof Anthropic.APIUserAbortError) return null; // черновик отменён — так и задумано
+        if (isAbort(err)) return null; // черновик отменён — так и задумано
         this.emit({ type: "error", message: `Перевод: ${err.message}` });
         return null;
       },
     );
     return { stream, done };
   }
-}
-
-/** Строка истории для промпта: реплики собеседника с переводом, свои — как сказаны. */
-/** Строка истории для промпта. Фразу, которую отнесли собеседнику только «по умолчанию»
- *  (ни голос, ни кнопка, ни тап этого не подтвердили), честно помечаем: кто сказал — неизвестно. */
-export function formatTurn({ who, why, es, ru }) {
-  if (who === "me") return `- User: ${es}`;
-  const label = why === "default" ? "Unknown speaker" : "Other person";
-  return `- ${label}: ${es}${ru ? ` → ${ru}` : ""}`;
 }
