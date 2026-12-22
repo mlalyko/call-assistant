@@ -201,8 +201,7 @@ function onMine(event) {
     if (!item) { withMs(es, "не получилось — скажи ещё раз", null); return; }
     es.classList.remove("draft");
     withMs(es, item.es, null);
-    el.onclick = () => openReader(item.es, item.ru);
-    openReader(item.es, item.ru);
+    el.onclick = () => openReader(item.es, item.ru); // крупно — только по тапу
   }
   scrollDown();
 }
