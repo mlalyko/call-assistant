@@ -16,7 +16,6 @@ const name = process.argv[2] || "medico2";
 const goal = process.argv[3] || "Записать сына к педиатру";
 const profile = process.env.PROFILE ||
   "Меня зовут Ivan Petrov. Сын — Mark Petrov, 7 лет, родился 14.03.2019. Телефон 600 111 222.";
-const QUICK = ["¿Puedes repetir, por favor?", "Más despacio, por favor.", "Un momento, por favor.", "No entiendo.", "Hablo poco español."];
 
 const dir = mkdtempSync(join(tmpdir(), "web-check-"));
 const wav = join(dir, "a.wav");
@@ -75,7 +74,7 @@ function onEvent(e) {
 const session = new CallSession({
   deepgramKey: process.env.DEEPGRAM_API_KEY,
   claudeKey: process.env.ANTHROPIC_API_KEY,
-  goal, profile, quick: QUICK, emit: onEvent,
+  goal, profile, emit: onEvent,
 });
 await session.start();
 const FRAME = 640; // 20 мс PCM16 16 kHz

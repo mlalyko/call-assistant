@@ -35,8 +35,12 @@ function lcs(a, b) {
   return row[b.length];
 }
 
-/** Самая похожая подсказка или null. Короткие фразы (<3 слов) — только точное совпадение. */
-export function bestMatch(spoken, candidates) {
+/** Самая похожая подсказка или null. Короткие фразы (<minCommon слов) — только точное совпадение.
+ *  Пороги мягче для фразы, которую пользователь только что попросил подготовить: её он и читает. */
+export const STRICT = { minCommon: 3, spokenShare: 0.75, candidateShare: 0.5 };
+export const LOOSE = { minCommon: 2, spokenShare: 0.5, candidateShare: 0.5 };
+
+export function bestMatch(spoken, candidates, { minCommon, spokenShare, candidateShare } = STRICT) {
   const s = words(spoken);
   if (!s.length) return null;
   let best = null;
@@ -44,8 +48,8 @@ export function bestMatch(spoken, candidates) {
     const c = words(candidate);
     if (!c.length) continue;
     const common = lcs(s, c);
-    const ok = common >= 3
-      ? common >= 0.75 * s.length && common >= 0.5 * c.length
+    const ok = common >= minCommon
+      ? common >= spokenShare * s.length && common >= candidateShare * c.length
       : s.join(" ") === c.join(" ");
     const score = common / Math.max(s.length, c.length);
     if (ok && (!best || score > best.score)) best = { candidate, score };

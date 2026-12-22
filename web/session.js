@@ -25,7 +25,7 @@ import { DeepgramStream, counter } from "./stt.js";
 import { Composer } from "./compose.js";
 import { Translator } from "./translate.js";
 import { Suggester } from "./suggest.js";
-import { bestMatch } from "./match.js";
+import { bestMatch, LOOSE } from "./match.js";
 
 const DRAFT_STEP_WORDS = 2; // черновой перевод, когда фраза подросла на столько слов
 const SHOWN_SETS = 2; // со сколькими последними наборами подсказок сравнивать
@@ -35,6 +35,9 @@ const MY_MARGIN = 2; // насколько «я» должно перевеши�
 const OTHER_UTTERANCES = 2; // сколько фраз с другим номером нужно, чтобы верить голосу
 const FINALIZE_WAIT_MS = 2000; // сколько ждать хвост своей фразы после отпускания кнопки
 const KEEPALIVE_EVERY_MS = 2000;
+const AUTO_SILENCE_MS = 1200; // автопрослушивание: столько тишины после слов — фраза сказана
+const AUTO_WAIT_MS = 10000; // автопрослушивание: столько ждём, что пользователь начнёт читать
+const PLANNED_KEEP = 2; // сколько последних подготовленных фраз сравнивать мягче
 
 export class CallSession {
   constructor({ deepgramKey, claudeKey, goal = "", profile = "", quick = [], emit }) {
@@ -47,7 +50,8 @@ export class CallSession {
       es: new DeepgramStream(deepgramKey, (e) => this.onMine("es", e), "es", () => -1),
       ru: new DeepgramStream(deepgramKey, (e) => this.onMine("ru", e), "ru", () => -1),
     };
-    this.button = null; // нажатая кнопка: {uid, parts, live, stopping, finalized}
+    this.button = null; // нажатая кнопка: {uid, parts, live, stopping, finalized, auto}
+    this.planned = []; // испанские фразы, подготовленные из русского: их пользователь читает вслух
     this.composer = new Composer(claudeKey, (e) => this.emit(e), goal, profile);
     this.translator = new Translator(claudeKey, (e) => this.onTranslation(e), goal);
     this.suggester = new Suggester(claudeKey, (e) => this.onSuggestions(e), goal, profile);
@@ -110,13 +114,16 @@ export class CallSession {
     }
   }
 
-  /** Кнопка нажата: дальше говорит пользователь. */
-  mineStart() {
-    if (this.button) return;
+  /** Кнопка нажата: дальше говорит пользователь.
+   *  auto — включили сами после подготовленной фразы: выключится на паузе после слов
+   *  или если пользователь так и не заговорил. */
+  mineStart({ auto = false } = {}) {
+    if (this.button || this.stopped) return;
     this.stt.finalize(); // недосказанное собеседником — отдельной фразой, до нашей
     const uid = this.nextId();
-    this.button = { uid, parts: { es: [], ru: [] }, live: { es: "", ru: "" }, stopping: false, finalized: new Set() };
-    this.emit({ type: "mine.start", utterance_id: uid });
+    this.button = { uid, parts: { es: [], ru: [] }, live: { es: "", ru: "" }, stopping: false, finalized: new Set(), auto };
+    if (auto) this.button.timer = setTimeout(() => this.mineStop(), AUTO_WAIT_MS);
+    this.emit({ type: "mine.start", utterance_id: uid, auto });
   }
 
   /** Кнопка отпущена: дождаться хвоста из обоих потоков и решить, на каком языке это было. */
@@ -124,6 +131,8 @@ export class CallSession {
     const b = this.button;
     if (!b || b.stopping) return;
     b.stopping = true;
+    clearTimeout(b.timer);
+    this.emit({ type: "mine.stop", utterance_id: b.uid });
     const finalized = new Promise((resolve) => { b.onFinalized = resolve; });
     this.mine.es.finalize();
     this.mine.ru.finalize();
@@ -143,8 +152,11 @@ export class CallSession {
     }
     this.emit({ type: "mine.ru", utterance_id: b.uid, text });
     const task = this.composer.compose(b.uid, text, this.history(b.uid)).then((item) => {
-      // Пользователь прочитает фразу вслух — основной поток узнает её как свою.
-      if (item) this.shown = [...this.shown, [item.es]].slice(-SHOWN_SETS);
+      if (!item) return;
+      // Сразу слушаем, как пользователь её читает. Если он всё же скажет её без кнопки
+      // (например, автопрослушивание уже выключилось), основной поток узнает её мягким сравнением.
+      this.planned = [...this.planned, item.es].slice(-PLANNED_KEEP);
+      this.mineStart({ auto: true });
     });
     this.pending.add(task);
     task.finally(() => this.pending.delete(task));
@@ -165,6 +177,11 @@ export class CallSession {
     } else {
       return;
     }
+    if (b.auto && !b.stopping) {
+      // Автопрослушивание: выключиться после паузы в словах.
+      clearTimeout(b.timer);
+      b.timer = setTimeout(() => this.mineStop(), AUTO_SILENCE_MS);
+    }
     // На экране — текст того потока, что пока увереннее (до первых готовых кусков — испанский).
     const shownLang = score(b.parts.ru) > score(b.parts.es) ? "ru" : "es";
     const text = [...b.parts[shownLang].map((p) => p.text), b.live[shownLang]].join(" ").trim();
@@ -173,6 +190,7 @@ export class CallSession {
 
   /** Дать Deepgram дораспознать хвост, а Claude — перевести последние фразы (до 5 с). */
   async stop() {
+    this.stopped = true;
     clearInterval(this.keepAlive);
     if (this.button) await this.mineStop();
     await Promise.all([this.stt.close(), this.mine.es.close(), this.mine.ru.close()]);
@@ -202,7 +220,7 @@ export class CallSession {
     }
     if (e.type !== "transcript.final") return;
     const utt = { uid: e.utterance_id, es: e.text, ru: null, speaker: e.speaker, translating: false };
-    utt.matched = Boolean(bestMatch(utt.es, [...this.quick, ...this.shown.flat()]));
+    utt.matched = Boolean(bestMatch(utt.es, [...this.quick, ...this.shown.flat()]) || bestMatch(utt.es, this.planned, LOOSE));
     this.utterances.set(utt.uid, utt);
     if (utt.matched) this.learn(utt);
     Object.assign(utt, this.classify(utt));

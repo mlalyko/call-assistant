@@ -13,14 +13,6 @@ const TEMPLATES = [
   ["Курьер", "Доставка посылки"],
 ];
 
-const QUICK = [
-  ["¿Puedes repetir, por favor?", "Можешь повторить?"],
-  ["Más despacio, por favor.", "Помедленнее, пожалуйста"],
-  ["Un momento, por favor.", "Минутку, пожалуйста"],
-  ["No entiendo.", "Не понимаю"],
-  ["Hablo poco español.", "Я плохо говорю по-испански"],
-];
-
 const WHY = { match: "по подсказке", voice: "по голосу", manual: "вручную", button: "кнопкой" };
 const TALK_IDLE = "🎙 Я говорю";
 const HOLD_MS = 400; // дольше — это удержание: отпустил, и кнопка выключилась
@@ -68,15 +60,6 @@ function openReader(es, ru) {
   $("reader").classList.add("open");
 }
 $("reader").onclick = () => $("reader").classList.remove("open");
-
-for (const [es, ru] of QUICK) {
-  const b = document.createElement("button");
-  b.innerHTML = "<b></b><span></span>";
-  b.querySelector("b").textContent = es;
-  b.querySelector("span").textContent = ru;
-  b.onclick = () => openReader(es, ru);
-  $("quick").append(b);
-}
 
 // ---------- лента реплик ----------
 function setStatus(text, isError = false) {
@@ -144,19 +127,21 @@ function onTranslation({ utterance_id, seq, text, final, ms }) {
 }
 
 // ---------- кнопка «я говорю»: держи, пока говоришь, или нажми, скажи, нажми ещё раз ----------
-let talkDown = 0; // когда нажали; 0 — кнопка выключена
-let talkTap = false; // включили коротким нажатием — выключится следующим
+// Сессия может включить кнопку и сама: после фразы из русского слушает, как ты её читаешь.
+// Вид кнопки меняют события mine.start / mine.stop.
+let talkDown = 0; // когда нажали; 0 — не держат
+let talkTap = false; // кнопка включена без удержания — выключится следующим нажатием
 function talkOn() {
-  if (!session) return;
   session.mineStart();
-  $("talk").classList.add("on");
 }
 function talkOff() {
   talkDown = 0;
-  talkTap = false;
-  $("talk").classList.remove("on");
-  $("talk").textContent = TALK_IDLE;
   session?.mineStop();
+}
+function talkView(on, text) {
+  $("talk").classList.toggle("on", on);
+  $("talk").textContent = on ? text : TALK_IDLE;
+  if (!on) { talkDown = 0; talkTap = false; }
 }
 $("talk").addEventListener("pointerdown", (e) => {
   e.preventDefault();
@@ -165,13 +150,14 @@ $("talk").addEventListener("pointerdown", (e) => {
   $("talk").setPointerCapture(e.pointerId);
   talkDown = performance.now();
   talkOn();
-  $("talk").textContent = "Говори… отпусти — готово";
+  talkView(true, "Говори… отпусти — готово");
 });
 $("talk").addEventListener("pointerup", () => {
   if (!talkDown) return;
   if (performance.now() - talkDown >= HOLD_MS) { talkOff(); return; }
   talkTap = true; // короткое нажатие: слушаем до следующего
-  $("talk").textContent = "Говори… нажми — готово";
+  talkDown = 0;
+  talkView(true, "Говори… нажми — готово");
 });
 $("talk").addEventListener("pointercancel", () => { if (talkDown && !talkTap) talkOff(); });
 $("talk").addEventListener("contextmenu", (e) => e.preventDefault());
@@ -179,7 +165,15 @@ $("talk").addEventListener("contextmenu", (e) => e.preventDefault());
 function onMine(event) {
   const el = utteranceEl(event.utterance_id);
   const es = el.querySelector(".es");
+  if (event.type === "mine.stop") {
+    talkView(false);
+    return;
+  }
   if (event.type === "mine.start") {
+    if (event.auto) {
+      talkTap = true; // выключится само на паузе или нажатием
+      talkView(true, "Читай вслух… нажми — готово");
+    }
     setWho(el, "me", "button");
     withMs(es, "…", null);
     es.classList.add("draft");
@@ -202,6 +196,7 @@ function onMine(event) {
     es.classList.remove("draft");
     withMs(es, item.es, null);
     el.onclick = () => openReader(item.es, item.ru); // крупно — только по тапу
+    el.querySelector(".who").textContent = "прочитай вслух — нажимать ничего не нужно";
   }
   scrollDown();
 }
@@ -293,7 +288,6 @@ async function start() {
       claudeKey,
       goal,
       profile: localStorage.getItem("profile") || "",
-      quick: QUICK.map(([es]) => es),
       emit: onEvent,
     });
     await session.start();
@@ -329,7 +323,7 @@ async function stop() {
   stream = null;
   wakeLock = null;
   document.body.classList.remove("in-call");
-  if (talkDown) talkOff();
+  talkView(false);
   const current = session;
   await current?.stop();
   if (session === current) session = null;
