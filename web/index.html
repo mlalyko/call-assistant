@@ -6,121 +6,190 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Call Assistant</title>
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <style>
-    :root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; --muted: #8888; --line: #8884; --accent: #0a84ff; }
+    /* ---------- основа: цвета системы iOS, светлая и тёмная тема ---------- */
+    :root {
+      color-scheme: light dark;
+      font-family: -apple-system, system-ui, sans-serif;
+      --bg: #f2f2f7; --card: #ffffff; --card2: #e9e9ef; --text: #1c1c1e; --muted: #6e6e73; --line: #d1d1d6;
+      --accent: #0a84ff; --accent-soft: #0a84ff1f; --green: #30b85a; --red: #ff3b30;
+      --radius: 18px; --shadow: 0 1px 2px #0000000d, 0 2px 10px #00000008;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #000000; --card: #1c1c1e; --card2: #2c2c2e; --text: #f2f2f7; --muted: #98989f; --line: #38383a; --accent-soft: #0a84ff33; --shadow: none; }
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); height: 100dvh; display: flex; flex-direction: column; gap: 12px; }
-    button { font: inherit; border: 0; border-radius: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
-    .primary { font-size: 22px; font-weight: 600; padding: 20px; background: var(--accent); color: white; }
-    .primary.stop { background: #ff3b30; }
-    .controls { display: flex; gap: 10px; }
-    .controls .stop { flex: none; font-size: 17px; padding: 20px 16px; }
-    #talk { flex: 1; touch-action: none; }
-    #talk.on { background: #34c759; }
+    html { background: var(--bg); color: var(--text); }
+    body {
+      margin: 0 auto; height: 100dvh; display: flex; flex-direction: column;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      -webkit-tap-highlight-color: transparent;
+    }
+    button { font: inherit; color: inherit; border: 0; border-radius: 14px; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .08s, background-color .15s, opacity .15s; }
+    button:active { transform: scale(.97); }
+    a { color: var(--accent); text-decoration: none; font-size: 16px; }
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .primary { font-size: 20px; font-weight: 600; padding: 18px; background: var(--accent); color: white; border-radius: var(--radius); }
+    .debug-only { display: none; }
+    body.debug .debug-only { display: inline; }
 
-    /* --- экран перед звонком --- */
-    #setup { display: flex; flex-direction: column; gap: 12px; flex: 1; }
-    #setup h1 { font-size: 22px; margin: 0; }
-    #goal { font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); min-height: 84px; resize: none; background: transparent; }
-    .goalbox { position: relative; display: flex; flex-direction: column; }
-    .goalbox #goal { padding-bottom: 56px; }
-    #dictate { position: absolute; right: 8px; bottom: 8px; font-size: 16px; font-weight: 600; padding: 10px 14px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: inherit; touch-action: none; }
-    #dictate.on { background: #34c759; color: white; }
+    /* ---------- экран перед звонком ---------- */
+    #setup { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; width: 100%; max-width: 620px; margin: 0 auto; }
+    #setup .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
+    #setup h1 { font-size: 30px; font-weight: 700; margin: 6px 0 0; letter-spacing: -.02em; }
+    .goalbox { padding: 4px; display: flex; flex-direction: column; }
+    #goal { font: inherit; font-size: 19px; line-height: 1.35; color: inherit; padding: 12px 12px 4px; border: 0; outline: none; min-height: 92px; resize: none; background: transparent; }
+    .goalbox .row { display: flex; justify-content: flex-end; padding: 6px; }
+    #dictate { font-size: 16px; font-weight: 600; padding: 10px 16px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); touch-action: none; }
+    #dictate.on { background: var(--green); color: white; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chips button { font-size: 16px; padding: 10px 14px; background: #8882; }
-    details { font-size: 15px; }
-    details label { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-    #setup .primary { margin-top: auto; }
-    a { font-size: 15px; }
-    #keys input { flex: 1; font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; min-width: 0; }
-    .note { margin: 6px 0 0; opacity: .6; }
+    .chips button { font-size: 16px; font-weight: 500; padding: 10px 16px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); }
+    .chips button:active { background: var(--accent-soft); }
+    .group { overflow: hidden; }
+    details { padding: 0 16px; border-top: 1px solid var(--line); }
+    details:first-child { border-top: 0; }
+    summary { list-style: none; padding: 15px 0; font-size: 17px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "›"; margin-left: auto; font-size: 22px; line-height: 1; color: var(--muted); transition: transform .15s; }
+    details[open] summary::after { transform: rotate(90deg); }
+    #keysState { color: var(--muted); }
+    details > :last-child { margin-bottom: 14px; }
+    details label { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 16px; }
+    input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+    #keys input, #profile { flex: 1; font: inherit; font-size: 16px; color: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+    #profile { width: 100%; margin-top: 8px; min-height: 110px; resize: vertical; line-height: 1.35; }
+    .note { margin: 0; font-size: 14px; color: var(--muted); }
+    .links { display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 0; }
+    #start { width: 100%; }
 
-    /* --- экран разговора --- */
-    #call { display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+    /* ---------- экран разговора ---------- */
+    #call { display: none; flex: 1; min-height: 0; gap: 12px; flex-direction: column; }
     body.in-call #setup { display: none; }
     body.in-call #call { display: flex; }
-    .bar { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-    .bar .goal { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
-    .meter { width: 56px; height: 8px; border-radius: 4px; background: #8883; overflow: hidden; }
-    .meter > div { height: 100%; width: 0; background: #34c759; }
-    #status { font-size: 14px; }
-    #status.error { color: #ff3b30; }
+    .main, .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .main { flex: 1; }
+    .bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+    .bar .goal { flex: 1; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meter { width: 54px; height: 6px; border-radius: 3px; background: var(--card2); overflow: hidden; flex: none; }
+    .meter > div { height: 100%; width: 0; background: var(--green); transition: width .08s; }
+    #status { font-size: 13px; color: var(--muted); padding: 0 4px; }
+    #status.error { color: var(--red); }
 
-    #transcript { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
-    .utt { display: flex; flex-direction: column; gap: 4px; opacity: .55; }
+    #transcript { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+    .utt { display: flex; flex-direction: column; gap: 4px; max-width: 92%; align-self: flex-start; padding: 12px 14px; background: var(--card); border-radius: var(--radius); border-bottom-left-radius: 6px; box-shadow: var(--shadow); opacity: .6; transition: opacity .2s; cursor: pointer; }
     .utt.last { opacity: 1; }
     .utt .ru { font-size: 20px; line-height: 1.3; font-weight: 600; }
-    .utt.last .ru { font-size: 28px; }
-    .utt .ru.draft { opacity: .55; font-style: italic; font-weight: 500; }
-    .utt .es { font-size: 15px; color: var(--muted); }
+    .utt.last .ru { font-size: 27px; letter-spacing: -.01em; }
+    .utt .ru.draft { opacity: .55; font-weight: 500; }
+    .utt .es { font-size: 15px; line-height: 1.35; color: var(--muted); }
     .utt .es.draft { font-style: italic; }
-    .utt.me { align-items: flex-end; text-align: right; opacity: .8; }
-    .utt.me .ru { display: none; }
-    .utt.me .es { font-size: 17px; color: inherit; font-style: normal; padding: 6px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
-    .utt .who { font-size: 11px; opacity: .5; }
-    /* фраза, наговорённая по-русски: русский текст и готовая испанская фраза для чтения вслух */
-    .utt.plan { align-items: flex-end; text-align: right; opacity: 1; }
-    .utt.plan .ru { font-size: 15px; font-weight: 400; font-style: italic; opacity: .7; }
-    .utt.plan .es { font-size: 22px; font-weight: 700; color: inherit; padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--accent); }
+    .utt .who { font-size: 12px; color: var(--muted); }
     .utt .who:empty { display: none; }
-    .ms { font-size: 11px; opacity: .6; margin-left: 6px; font-style: normal; font-weight: 400; }
+    .utt.me { align-self: flex-end; text-align: right; background: var(--accent); color: white; border-radius: var(--radius); border-bottom-right-radius: 6px; opacity: .85; box-shadow: none; }
+    .utt.me .ru { display: none; }
+    .utt.me .es { font-size: 18px; color: white; font-style: normal; }
+    .utt.me .who { color: #ffffffb0; }
+    /* фраза, наговорённая по-русски: что хотел сказать и испанская фраза для чтения вслух */
+    .utt.plan { align-self: flex-end; text-align: right; opacity: 1; background: var(--card); border: 2px dashed var(--accent); border-bottom-right-radius: 6px; border-bottom-left-radius: var(--radius); }
+    .utt.plan .ru { font-size: 15px; font-weight: 400; font-style: italic; color: var(--muted); }
+    .utt.plan .es { font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--text); }
+    .ms { display: none; font-size: 11px; opacity: .6; margin-left: 6px; font-style: normal; font-weight: 400; }
+    body.debug .ms { display: inline; }
 
-    #profile { width: 100%; margin-top: 8px; font: inherit; font-size: 15px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); min-height: 96px; resize: vertical; background: transparent; }
-    .suggest { display: flex; flex-direction: column; gap: 6px; }
+    .suggest { display: flex; flex-direction: column; gap: 8px; }
     .suggest:empty { display: none; }
-    .suggest button { text-align: left; padding: 10px 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); display: flex; flex-direction: column; gap: 2px; }
-    .suggest b { font-size: 19px; }
-    .suggest span { font-size: 14px; opacity: .7; }
+    .suggest::before { content: "Можно ответить"; font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+    .suggest button { text-align: left; padding: 12px 14px; background: var(--card); box-shadow: var(--shadow); border-left: 4px solid var(--accent); display: flex; flex-direction: column; gap: 3px; }
+    .suggest b { font-size: 19px; font-weight: 600; line-height: 1.25; }
+    .suggest span { font-size: 14px; color: var(--muted); }
 
-    /* --- фраза крупно для чтения вслух --- */
-    #reader { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; gap: 24px; padding: 32px 24px; background: Canvas; z-index: 10; }
+    /* узкий экран: варианты компактнее, чтобы лента не сжималась в щёлку */
+    @media (max-width: 719px) {
+      .suggest { gap: 6px; }
+      .suggest::before { font-size: 11px; }
+      .suggest button { padding: 9px 12px; gap: 1px; }
+      .suggest b { font-size: 18px; }
+      .suggest span { font-size: 13px; }
+    }
+    .controls { display: flex; gap: 10px; }
+    #talk { flex: 1; touch-action: none; min-height: 64px; }
+    #talk.on { background: var(--green); animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px #30b85a33; } }
+    #stop { flex: none; width: 76px; font-size: 16px; background: var(--card); color: var(--red); box-shadow: var(--shadow); }
+
+    /* ---------- фраза крупно для чтения вслух ---------- */
+    #reader { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; gap: 24px; padding: 32px max(24px, 8vw); background: var(--bg); z-index: 10; }
     #reader.open { display: flex; }
-    #reader .es { font-size: 44px; font-weight: 700; line-height: 1.2; }
-    #reader .ru { font-size: 20px; opacity: .7; }
-    #reader .hint { font-size: 14px; opacity: .5; }
+    #reader .es { font-size: clamp(36px, 7vw, 64px); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+    #reader .ru { font-size: 20px; color: var(--muted); }
+    #reader .hint { font-size: 14px; color: var(--muted); }
+
+    /* ---------- широкий экран (разложенный Duo, планшет): лента слева, ответы и кнопки справа ---------- */
+    @media (min-width: 720px) {
+      body { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+      #call { flex-direction: row; gap: 20px; }
+      .side { width: clamp(320px, 38%, 440px); flex: none; justify-content: flex-end; }
+      .side .suggest { flex: 1; min-height: 0; overflow-y: auto; justify-content: flex-end; }
+      .utt { max-width: 80%; }
+      .utt.last .ru { font-size: 32px; }
+      .suggest b { font-size: 21px; }
+      #talk { min-height: 84px; font-size: 22px; }
+    }
   </style>
 </head>
 <body>
   <section id="setup">
-    <h1>О чём разговор?</h1>
-    <div class="goalbox">
-      <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>
-      <button id="dictate" type="button">🎙 Надиктовать</button>
+    <div class="scroll">
+      <h1>О чём разговор?</h1>
+      <div class="card goalbox">
+        <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>
+        <div class="row"><button id="dictate" type="button">🎙 Надиктовать</button></div>
+      </div>
+      <div class="chips" id="templates"></div>
+      <div class="card group">
+        <details>
+          <summary>Обо мне</summary>
+          <p class="note">Для вариантов ответа. Только на этом устройстве. Имена — латиницей, как в документах.</p>
+          <textarea id="profile" placeholder="Меня зовут Ivan Petrov. Сын — Mark, 7 лет, родился 14.03.2019. Телефон 600 111 222. NIE X1234567A. Адрес: Calle Mayor 5, Valencia."></textarea>
+        </details>
+        <details id="keys">
+          <summary>Ключи API <span id="keysState"></span></summary>
+          <p class="note">Хранятся только на этом устройстве. Вставь из буфера.</p>
+          <label>Deepgram <input type="password" id="key-deepgram" autocomplete="off" spellcheck="false"></label>
+          <label>Anthropic <input type="password" id="key-anthropic" autocomplete="off" spellcheck="false"></label>
+        </details>
+        <details>
+          <summary>Микрофон</summary>
+          <label><input type="checkbox" id="ec" checked> Подавление эха</label>
+          <label><input type="checkbox" id="ns" checked> Подавление шума</label>
+          <label><input type="checkbox" id="agc" checked> Автогромкость</label>
+        </details>
+      </div>
+      <div class="links">
+        <a href="history.html" id="historyLink" hidden></a>
+        <a href="tests.html">Тестовые диалоги для второго телефона →</a>
+      </div>
     </div>
-    <div class="chips" id="templates"></div>
-    <details>
-      <summary>Настройки микрофона</summary>
-      <label><input type="checkbox" id="ec" checked> echoCancellation</label>
-      <label><input type="checkbox" id="ns" checked> noiseSuppression</label>
-      <label><input type="checkbox" id="agc" checked> autoGainControl</label>
-    </details>
-    <details>
-      <summary>Обо мне — для вариантов ответа</summary>
-      <p class="note">Только на этом устройстве. Имена — латиницей, как в документах.</p>
-      <textarea id="profile" placeholder="Меня зовут Ivan Petrov. Сын — Mark, 7 лет, родился 14.03.2019. Телефон 600 111 222. NIE X1234567A. Адрес: Calle Mayor 5, Valencia."></textarea>
-    </details>
-    <details id="keys">
-      <summary>Ключи API — <span id="keysState"></span></summary>
-      <p class="note">Хранятся только на этом устройстве. Вставь из буфера.</p>
-      <label>Deepgram <input type="password" id="key-deepgram" autocomplete="off" spellcheck="false"></label>
-      <label>Anthropic <input type="password" id="key-anthropic" autocomplete="off" spellcheck="false"></label>
-    </details>
-    <a href="history.html" id="historyLink" hidden></a>
-    <a href="tests.html">Тестовые диалоги для второго телефона →</a>
-    <button class="primary" id="start">Начать</button>
+    <button class="primary" id="start">Начать разговор</button>
   </section>
 
   <section id="call">
-    <div class="bar">
-      <div class="goal" id="goalLabel"></div>
-      <div class="meter"><div id="level"></div></div>
+    <div class="main">
+      <div class="card bar">
+        <div class="goal" id="goalLabel"></div>
+        <div class="meter"><div id="level"></div></div>
+      </div>
+      <div id="status">Подключаюсь…</div>
+      <div id="transcript"></div>
     </div>
-    <div id="status">Подключаюсь…</div>
-    <div id="transcript"></div>
-    <div class="suggest" id="suggest"></div>
-    <div class="controls">
-      <button class="primary" id="talk">🎙 Я говорю</button>
-      <button class="primary stop" id="stop">Стоп</button>
+    <div class="side">
+      <div class="suggest" id="suggest"></div>
+      <div class="controls">
+        <button class="primary" id="talk">🎙 Я говорю</button>
+        <button id="stop">Стоп</button>
+      </div>
     </div>
   </section>
 

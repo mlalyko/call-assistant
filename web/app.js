@@ -5,6 +5,8 @@ import { CallLog, loadCalls } from "./log.js";
 import { Dictation } from "./dictate.js";
 
 const $ = (id) => document.getElementById(id);
+// ?debug в адресе — показать задержки распознавания и перевода.
+if (new URLSearchParams(location.search).has("debug")) document.body.classList.add("debug");
 
 const TEMPLATES = [
   ["Врач", "Записать сына к педиатру"],
@@ -272,14 +274,20 @@ function onSuggestions({ utterance_id, items }) {
 
 // Лента держится у низа, пока пользователь сам не прокрутил вверх. Низ уезжает не только от новых
 // фраз: когда появляются варианты ответа, лента становится ниже — это ловит ResizeObserver.
+// Отпускаем низ, только если пользователь прокрутил выше того места, куда ленту поставили мы:
+// новые фразы тоже дают событие scroll (низ уехал), и по нему одному решать нельзя.
 let stickToBottom = true;
+let autoTop = 0; // куда лента прокручена нами в последний раз
 function scrollDown() {
   const box = $("transcript");
-  if (stickToBottom) box.scrollTop = box.scrollHeight;
+  if (!stickToBottom) return;
+  box.scrollTop = box.scrollHeight;
+  autoTop = box.scrollTop;
 }
 $("transcript").addEventListener("scroll", () => {
   const box = $("transcript");
-  stickToBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (box.scrollHeight - box.scrollTop - box.clientHeight < 40) stickToBottom = true;
+  else if (box.scrollTop < autoTop - 5) stickToBottom = false;
 });
 new ResizeObserver(scrollDown).observe($("transcript"));
 
