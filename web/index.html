@@ -13,6 +13,10 @@
     button { font: inherit; border: 0; border-radius: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
     .primary { font-size: 22px; font-weight: 600; padding: 20px; background: var(--accent); color: white; }
     .primary.stop { background: #ff3b30; }
+    .controls { display: flex; gap: 10px; }
+    .controls .stop { flex: none; font-size: 17px; padding: 20px 16px; }
+    #talk { flex: 1; touch-action: none; }
+    #talk.on { background: #34c759; }
 
     /* --- экран перед звонком --- */
     #setup { display: flex; flex-direction: column; gap: 12px; flex: 1; }
@@ -50,6 +54,10 @@
     .utt.me .ru { display: none; }
     .utt.me .es { font-size: 17px; color: inherit; font-style: normal; padding: 6px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
     .utt .who { font-size: 11px; opacity: .5; }
+    /* фраза, наговорённая по-русски: русский текст и готовая испанская фраза для чтения вслух */
+    .utt.plan { align-items: flex-end; text-align: right; opacity: 1; }
+    .utt.plan .ru { font-size: 15px; font-weight: 400; font-style: italic; opacity: .7; }
+    .utt.plan .es { font-size: 22px; font-weight: 700; color: inherit; padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--accent); }
     .utt .who:empty { display: none; }
     .ms { font-size: 11px; opacity: .6; margin-left: 6px; font-style: normal; font-weight: 400; }
 
@@ -107,7 +115,10 @@
     <div id="transcript"></div>
     <div class="suggest" id="suggest"></div>
     <div class="quick" id="quick"></div>
-    <button class="primary stop" id="stop">Закончить</button>
+    <div class="controls">
+      <button class="primary" id="talk">🎙 Я говорю</button>
+      <button class="primary stop" id="stop">Стоп</button>
+    </div>
   </section>
 
   <div id="reader">

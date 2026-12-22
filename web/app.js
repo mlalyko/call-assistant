@@ -20,7 +20,9 @@ const QUICK = [
   ["Hablo poco español.", "Я плохо говорю по-испански"],
 ];
 
-const WHY = { match: "по подсказке", voice: "по голосу", manual: "вручную" };
+const WHY = { match: "по подсказке", voice: "по голосу", manual: "вручную", button: "кнопкой" };
+const TALK_IDLE = "🎙 Я говорю";
+const HOLD_MS = 400; // дольше — это удержание: отпустил, и кнопка выключилась
 
 let session = null;
 let audioCtx = null;
@@ -139,6 +141,70 @@ function onTranslation({ utterance_id, seq, text, final, ms }) {
   scrollDown();
 }
 
+// ---------- кнопка «я говорю»: держи, пока говоришь, или нажми, скажи, нажми ещё раз ----------
+let talkDown = 0; // когда нажали; 0 — кнопка выключена
+let talkTap = false; // включили коротким нажатием — выключится следующим
+function talkOn() {
+  if (!session) return;
+  session.mineStart();
+  $("talk").classList.add("on");
+}
+function talkOff() {
+  talkDown = 0;
+  talkTap = false;
+  $("talk").classList.remove("on");
+  $("talk").textContent = TALK_IDLE;
+  session?.mineStop();
+}
+$("talk").addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  if (!session) return;
+  if (talkTap) { talkOff(); return; } // второе нажатие в режиме «нажал — сказал — нажал»
+  $("talk").setPointerCapture(e.pointerId);
+  talkDown = performance.now();
+  talkOn();
+  $("talk").textContent = "Говори… отпусти — готово";
+});
+$("talk").addEventListener("pointerup", () => {
+  if (!talkDown) return;
+  if (performance.now() - talkDown >= HOLD_MS) { talkOff(); return; }
+  talkTap = true; // короткое нажатие: слушаем до следующего
+  $("talk").textContent = "Говори… нажми — готово";
+});
+$("talk").addEventListener("pointercancel", () => { if (talkDown && !talkTap) talkOff(); });
+$("talk").addEventListener("contextmenu", (e) => e.preventDefault());
+
+function onMine(event) {
+  const el = utteranceEl(event.utterance_id);
+  const es = el.querySelector(".es");
+  if (event.type === "mine.start") {
+    setWho(el, "me", "button");
+    withMs(es, "…", null);
+    es.classList.add("draft");
+  } else if (event.type === "mine.partial") {
+    withMs(es, event.text, null);
+  } else if (event.type === "mine.cancel") {
+    el.remove();
+  } else if (event.type === "mine.ru") {
+    // Русская фраза в разговор не идёт: показываем её и ждём испанскую для чтения вслух.
+    el.classList.remove("me");
+    el.classList.add("plan");
+    el.querySelector(".who").textContent = "";
+    const ru = el.querySelector(".ru");
+    ru.classList.remove("draft");
+    ru.textContent = event.text;
+    withMs(es, "…", null);
+  } else if (event.type === "compose") {
+    const item = event.items[0];
+    if (!item) { withMs(es, "не получилось — скажи ещё раз", null); return; }
+    es.classList.remove("draft");
+    withMs(es, item.es, null);
+    el.onclick = () => openReader(item.es, item.ru);
+    openReader(item.es, item.ru);
+  }
+  scrollDown();
+}
+
 function onSuggestions({ utterance_id, items }) {
   const box = $("suggest");
   if (Number(box.dataset.id) > utterance_id) return; // варианты к старой фразе пришли позже новых
@@ -187,6 +253,7 @@ function onEvent(event) {
   if (event.type === "utterance.who") setWho(utteranceEl(event.utterance_id), event.who, event.why);
   if (event.type === "translation.delta") onTranslation(event);
   if (event.type === "suggestions") onSuggestions(event);
+  if (event.type.startsWith("mine.") || event.type === "compose") onMine(event);
 }
 
 async function start() {
@@ -233,7 +300,7 @@ async function start() {
     return;
   }
 
-  setStatus("Слушаю · тап по своей фразе — запомню твой голос");
+  setStatus("Слушаю · говоришь сам — держи или нажми «Я говорю»");
   session.closed.then(() => {
     if (audioCtx) setStatus("Связь с Deepgram потеряна", true);
   });
@@ -259,6 +326,7 @@ async function stop() {
   stream = null;
   wakeLock = null;
   document.body.classList.remove("in-call");
+  if (talkDown) talkOff();
   const current = session;
   await current?.stop();
   if (session === current) session = null;
@@ -268,4 +336,7 @@ $("start").onclick = () => start();
 $("stop").onclick = () => stop();
 
 // Для проверки интерфейса без микрофона: на localhost события можно подать из консоли.
-if (["localhost", "127.0.0.1"].includes(location.hostname)) window.onEvent = onEvent;
+if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+  window.onEvent = onEvent;
+  window.setSession = (s) => { session = s; }; // подменить сессию заглушкой, чтобы проверить кнопку
+}

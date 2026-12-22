@@ -8,6 +8,8 @@
 // transcript.final {utterance_id, text, lag_ms, speaker}. speaker — номер голоса от Deepgram (diarize):
 // за кем большинство слов фразы; номера стабильны в пределах одного соединения.
 // lag_ms — сколько аудио ушло после конца последнего слова к моменту «фраза закончена».
+// confidence — средняя уверенность Deepgram по словам фразы (по ней кнопка «я говорю» выбирает язык).
+// Номера фраз даёт nextId: у нескольких потоков одного разговора счётчик общий.
 
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SECOND = SAMPLE_RATE * 2;
@@ -31,13 +33,16 @@ export function listenUrl(language = "es") {
 }
 
 export class DeepgramStream {
-  constructor(apiKey, emit, language = "es") {
+  constructor(apiKey, emit, language = "es", nextId = counter()) {
     this.apiKey = apiKey;
     this.emit = emit;
+    this.language = language;
     this.url = listenUrl(language);
+    this.nextId = nextId;
     this.ws = null;
     this.committed = [];
-    this.utteranceId = 0;
+    this.confidences = []; // уверенность слов зафиксированных кусков фразы
+    this.utteranceId = null; // номер берём, когда у фразы появились первые слова
     this.sentBytes = 0;
     this.lastWordEnd = null;
     this.speakerWords = new Map(); // номер голоса → сколько слов зафиксированных кусков фразы
@@ -74,7 +79,25 @@ export class DeepgramStream {
   send(pcm) {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     this.sentBytes += pcm.byteLength;
+    this.lastSent = Date.now();
     this.ws.send(pcm);
+  }
+
+  /** Служебное сообщение Deepgram: Finalize, KeepAlive. */
+  control(type) {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    this.lastSent = Date.now();
+    this.ws.send(JSON.stringify({ type }));
+  }
+
+  /** Дораспознать то, что уже отправлено, не дожидаясь паузы. */
+  finalize() {
+    this.control("Finalize");
+  }
+
+  /** Без звука Deepgram закрывает поток через 10 с: раз в несколько секунд напоминаем о себе. */
+  keepAlive(idleMs = 4000) {
+    if (Date.now() - (this.lastSent || 0) >= idleMs) this.control("KeepAlive");
   }
 
   /** Просим Deepgram дораспознать хвост и ждём закрытия (не дольше 5 с). */
@@ -97,10 +120,12 @@ export class DeepgramStream {
       if (text) {
         this.committed.push(text);
         for (const w of words) count(this.speakerWords, w.speaker);
+        for (const w of words) this.confidences.push(w.confidence);
         if (words.length) this.lastWordEnd = words[words.length - 1].end;
         this.partial(this.committed.join(" "), this.speakerWords);
       }
-      if (message.speech_final) this.finish(this.lastWordEnd);
+      if (message.speech_final || message.from_finalize) this.finish(this.lastWordEnd);
+      if (message.from_finalize) this.emit({ type: "transcript.finalized", language: this.language });
     } else if (text) {
       const counts = new Map(this.speakerWords);
       for (const w of words) count(counts, w.speaker);
@@ -109,6 +134,7 @@ export class DeepgramStream {
   }
 
   partial(text, counts) {
+    this.utteranceId ??= this.nextId();
     this.emit({
       type: "transcript.partial",
       utterance_id: this.utteranceId,
@@ -126,12 +152,25 @@ export class DeepgramStream {
       text: this.committed.join(" "),
       lag_ms: end == null ? null : Math.round((this.audioSeconds - end) * 1000),
       speaker: majority(this.speakerWords),
+      confidence: average(this.confidences),
+      language: this.language,
     };
     this.committed = [];
     this.speakerWords = new Map();
-    this.utteranceId += 1;
+    this.confidences = [];
+    this.utteranceId = null;
     this.emit(event);
   }
+}
+
+/** Счётчик номеров фраз, общий для потоков одного разговора. */
+export function counter() {
+  let n = 0;
+  return () => n++;
+}
+
+function average(xs) {
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 }
 
 function count(counts, speaker) {

@@ -17,6 +17,11 @@
 python3 -m http.server 8000 --directory web
 ```
 
+Кнопка «Я говорю» на экране звонка: держать, пока говоришь, или нажать, сказать и нажать ещё раз.
+Пока она включена, звук идёт в два потока Deepgram — испанский и русский; язык — тот, где распознавание
+увереннее. По-испански — это твоя реплика в разговоре. По-русски — Claude делает из неё испанскую фразу
+для чтения вслух (`web/compose.js`).
+
 SDK Anthropic лежит готовым файлом в `web/vendor/` (сборка esbuild из `@anthropic-ai/sdk` 1.24.0),
 чтобы на странице не было чужих скриптов с CDN.
 
@@ -36,6 +41,12 @@ uv run python scripts/make_test_audio.py
 
 ```bash
 node --env-file=.env scripts/web_pipeline_check.mjs medico
+```
+
+Кнопка «Я говорю»: каждый WAV-файл — одно нажатие.
+
+```bash
+node --env-file=.env scripts/button_check.mjs ru.wav es.wav
 ```
 
 Та же логика на Python (`app/`) — для `scripts/stt_check.py` и `scripts/pipeline_check.py`.
