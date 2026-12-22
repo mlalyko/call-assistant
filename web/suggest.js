@@ -42,7 +42,9 @@ export class Suggester {
 
   prompt(history, textEs) {
     const parts = [];
-    if (this.profile) parts.push(`User profile (in Russian):\n${this.profile}`);
+    parts.push(this.profile
+      ? `User profile (in Russian):\n${this.profile}`
+      : "User profile: empty. The user's name, the child's name, dates and numbers are unknown: do not write any of them.");
     if (this.goal) parts.push(`Conversation goal (the user's own words, in Russian): ${this.goal}`);
     if (history.length) {
       const turns = history.slice(-HISTORY_TURNS).map(formatTurn).join("\n");

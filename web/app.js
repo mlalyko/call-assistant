@@ -43,12 +43,13 @@ for (const [name, storageKey] of Object.entries(KEYS)) {
   input.onchange = () => {
     localStorage.setItem(storageKey, input.value.trim());
     showKeysState();
-
-// Профиль: факты о себе для вариантов ответа, тоже только на этом устройстве.
-$("profile").value = localStorage.getItem("profile") || "";
-$("profile").onchange = () => localStorage.setItem("profile", $("profile").value.trim());
   };
 }
+
+// Профиль: факты о себе для вариантов ответа, тоже только на этом устройстве.
+// Сохраняем на каждый ввод: в iOS change приходит только при уходе из поля.
+$("profile").value = localStorage.getItem("profile") || "";
+$("profile").oninput = () => localStorage.setItem("profile", $("profile").value.trim());
 function showKeysState() {
   const ok = Object.values(KEYS).every((k) => localStorage.getItem(k));
   $("keys").open = !ok;
@@ -152,10 +153,18 @@ function onSuggestions({ utterance_id, items }) {
   }));
 }
 
+// Лента держится у низа, пока пользователь сам не прокрутил вверх. Низ уезжает не только от новых
+// фраз: когда появляются варианты ответа, лента становится ниже — это ловит ResizeObserver.
+let stickToBottom = true;
 function scrollDown() {
   const box = $("transcript");
-  box.scrollTop = box.scrollHeight;
+  if (stickToBottom) box.scrollTop = box.scrollHeight;
 }
+$("transcript").addEventListener("scroll", () => {
+  const box = $("transcript");
+  stickToBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+});
+new ResizeObserver(scrollDown).observe($("transcript"));
 
 // ---------- звук и соединение ----------
 async function requestWakeLock() {
@@ -199,6 +208,7 @@ async function start() {
   const micPromise = navigator.mediaDevices.getUserMedia({ audio: { ...constraints, channelCount: 1 } });
 
   $("transcript").replaceChildren();
+  stickToBottom = true;
   $("suggest").replaceChildren();
   $("suggest").dataset.id = "-1";
   $("goalLabel").textContent = goal || "Без цели";
@@ -258,4 +268,4 @@ $("start").onclick = () => start();
 $("stop").onclick = () => stop();
 
 // Для проверки интерфейса без микрофона: на localhost события можно подать из консоли.
-if (location.hostname === "localhost") window.onEvent = onEvent;
+if (["localhost", "127.0.0.1"].includes(location.hostname)) window.onEvent = onEvent;
