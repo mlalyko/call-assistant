@@ -22,6 +22,10 @@
     #setup { display: flex; flex-direction: column; gap: 12px; flex: 1; }
     #setup h1 { font-size: 22px; margin: 0; }
     #goal { font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); min-height: 84px; resize: none; background: transparent; }
+    .goalbox { position: relative; display: flex; flex-direction: column; }
+    .goalbox #goal { padding-bottom: 56px; }
+    #dictate { position: absolute; right: 8px; bottom: 8px; font-size: 16px; font-weight: 600; padding: 10px 14px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: inherit; touch-action: none; }
+    #dictate.on { background: #34c759; color: white; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chips button { font-size: 16px; padding: 10px 14px; background: #8882; }
     details { font-size: 15px; }
@@ -79,7 +83,10 @@
 <body>
   <section id="setup">
     <h1>О чём разговор?</h1>
-    <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>
+    <div class="goalbox">
+      <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>
+      <button id="dictate" type="button">🎙 Надиктовать</button>
+    </div>
     <div class="chips" id="templates"></div>
     <details>
       <summary>Настройки микрофона</summary>

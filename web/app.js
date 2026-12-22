@@ -2,6 +2,7 @@
 // Сервера нет: страница сама ходит в оба сервиса с ключами, которые хранятся на этом устройстве.
 import { CallSession } from "./session.js";
 import { CallLog, loadCalls } from "./log.js";
+import { Dictation } from "./dictate.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,6 +31,60 @@ for (const [label, goal] of TEMPLATES) {
   b.onclick = () => { $("goal").value = goal; };
   $("templates").append(b);
 }
+
+// ---------- цель голосом: держи, пока говоришь, или нажми — скажи — нажми ----------
+let dictation = null;
+let dictateDown = 0;
+let dictateTap = false;
+const DICTATE_IDLE = "🎙 Надиктовать";
+function dictateView(on, text) {
+  $("dictate").classList.toggle("on", on);
+  $("dictate").textContent = on ? text : DICTATE_IDLE;
+}
+async function dictateStart() {
+  const key = localStorage.getItem("key.deepgram");
+  if (!key) { $("keys").open = true; alert("Сначала введи ключ Deepgram"); return; }
+  const before = $("goal").value.trim();
+  dictation = new Dictation(key, (text) => {
+    $("goal").value = [before, text].filter(Boolean).join(" ");
+  });
+  try {
+    await dictation.start();
+  } catch (err) {
+    dictation = null;
+    dictateDown = 0;
+    dictateTap = false;
+    dictateView(false);
+    alert(`Не получилось включить микрофон: ${err.message}`);
+  }
+}
+async function dictateStop() {
+  const d = dictation;
+  dictation = null;
+  dictateDown = 0;
+  dictateTap = false;
+  dictateView(true, "Дописываю…");
+  await d?.stop();
+  dictateView(false);
+}
+$("dictate").addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  if (dictateTap) { dictateStop(); return; }
+  if (dictation) return;
+  $("dictate").setPointerCapture(e.pointerId);
+  dictateDown = performance.now();
+  dictateView(true, "Говори… отпусти — готово");
+  dictateStart();
+});
+$("dictate").addEventListener("pointerup", () => {
+  if (!dictateDown || !dictation) return; // микрофон не включился — уже показали ошибку
+  if (performance.now() - dictateDown >= HOLD_MS) { dictateStop(); return; }
+  dictateDown = 0;
+  dictateTap = true;
+  dictateView(true, "Говори… нажми — готово");
+});
+$("dictate").addEventListener("pointercancel", () => { if (dictateDown && !dictateTap) dictateStop(); });
+$("dictate").addEventListener("contextmenu", (e) => e.preventDefault());
 
 // ---------- ключи API: только в localStorage этого устройства ----------
 const KEYS = { deepgram: "key.deepgram", anthropic: "key.anthropic" };
