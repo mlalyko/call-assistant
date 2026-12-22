@@ -1,7 +1,8 @@
-// Цель звонка → микрофон → Deepgram (испанский текст) → Claude (перевод на русский).
+// Цель звонка → микрофон → Deepgram (испанский текст) → Claude (перевод на русский и варианты ответа).
 // Сервера нет: страница сама ходит в оба сервиса с ключами, которые хранятся на этом устройстве.
 import { DeepgramStream } from "./stt.js";
 import { Translator } from "./translate.js";
+import { Suggester } from "./suggest.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,7 +15,7 @@ const TEMPLATES = [
 ];
 
 const QUICK = [
-  ["¿Puede repetir, por favor?", "Повторите, пожалуйста"],
+  ["¿Puedes repetir, por favor?", "Можешь повторить?"],
   ["Más despacio, por favor.", "Помедленнее, пожалуйста"],
   ["Un momento, por favor.", "Минутку, пожалуйста"],
   ["No entiendo.", "Не понимаю"],
@@ -25,6 +26,7 @@ const DRAFT_STEP_WORDS = 2; // черновой перевод, когда фр�
 
 let stt = null;
 let translator = null;
+let suggester = null;
 let draftedWords = new Map();
 let pending = new Set(); // чистовые переводы в полёте
 let audioCtx = null;
@@ -47,6 +49,10 @@ for (const [name, storageKey] of Object.entries(KEYS)) {
   input.onchange = () => {
     localStorage.setItem(storageKey, input.value.trim());
     showKeysState();
+
+// Профиль: факты о себе для вариантов ответа, тоже только на этом устройстве.
+$("profile").value = localStorage.getItem("profile") || "";
+$("profile").onchange = () => localStorage.setItem("profile", $("profile").value.trim());
   };
 }
 function showKeysState() {
@@ -126,6 +132,20 @@ function onTranslation({ utterance_id, seq, text, final, ms }) {
   scrollDown();
 }
 
+function onSuggestions({ utterance_id, items }) {
+  const box = $("suggest");
+  if (Number(box.dataset.id) > utterance_id) return; // варианты к старой фразе пришли позже новых
+  box.dataset.id = String(utterance_id);
+  box.replaceChildren(...items.map(({ es, ru }) => {
+    const b = document.createElement("button");
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = es;
+    b.querySelector("span").textContent = ru;
+    b.onclick = () => openReader(es, ru);
+    return b;
+  }));
+}
+
 function scrollDown() {
   const box = $("transcript");
   box.scrollTop = box.scrollHeight;
@@ -164,8 +184,11 @@ function onEvent(event) {
       pending.add(task);
       task.finally(() => pending.delete(task));
     }
+    // История — законченные фразы до этой; переводом текущей она пополнится позже.
+    suggester?.suggest(event.utterance_id, event.text, translator ? [...translator.history] : []);
   }
   if (event.type === "translation.delta") onTranslation(event);
+  if (event.type === "suggestions") onSuggestions(event);
 }
 
 async function start() {
@@ -187,6 +210,8 @@ async function start() {
   const micPromise = navigator.mediaDevices.getUserMedia({ audio: { ...constraints, channelCount: 1 } });
 
   $("transcript").replaceChildren();
+  $("suggest").replaceChildren();
+  $("suggest").dataset.id = "-1";
   $("goalLabel").textContent = goal || "Без цели";
   setStatus("Подключаюсь…");
   document.body.classList.add("in-call");
@@ -196,6 +221,7 @@ async function start() {
     await audioCtx.audioWorklet.addModule("pcm-worklet.js");
     draftedWords = new Map();
     translator = new Translator(claudeKey, onEvent, goal);
+    suggester = new Suggester(claudeKey, onEvent, goal, localStorage.getItem("profile") || "");
     stt = new DeepgramStream(dgKey, onEvent, "es");
     await stt.start();
   } catch (err) {
@@ -235,8 +261,13 @@ async function stop() {
   await s?.close();
   await Promise.race([Promise.all(pending), new Promise((r) => setTimeout(r, 5000))]);
   t?.close();
+  suggester?.close();
+  suggester = null;
   if (translator === t) translator = null;
 }
 
 $("start").onclick = () => start();
 $("stop").onclick = () => stop();
+
+// Для проверки интерфейса без микрофона: на localhost события можно подать из консоли.
+if (location.hostname === "localhost") window.onEvent = onEvent;

@@ -48,6 +48,12 @@
     .utt .es.draft { font-style: italic; }
     .ms { font-size: 11px; opacity: .6; margin-left: 6px; font-style: normal; font-weight: 400; }
 
+    #profile { width: 100%; margin-top: 8px; font: inherit; font-size: 15px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); min-height: 96px; resize: vertical; background: transparent; }
+    .suggest { display: flex; flex-direction: column; gap: 6px; }
+    .suggest:empty { display: none; }
+    .suggest button { text-align: left; padding: 10px 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); display: flex; flex-direction: column; gap: 2px; }
+    .suggest b { font-size: 19px; }
+    .suggest span { font-size: 14px; opacity: .7; }
     .quick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
     .quick button { flex: none; text-align: left; padding: 10px 12px; background: #8882; display: flex; flex-direction: column; gap: 2px; }
     .quick b { font-size: 16px; }
@@ -72,6 +78,11 @@
       <label><input type="checkbox" id="ns" checked> noiseSuppression</label>
       <label><input type="checkbox" id="agc" checked> autoGainControl</label>
     </details>
+    <details>
+      <summary>Обо мне — для вариантов ответа</summary>
+      <p class="note">Только на этом устройстве. Имена — латиницей, как в документах.</p>
+      <textarea id="profile" placeholder="Меня зовут Ivan Petrov. Сын — Mark, 7 лет, родился 14.03.2019. Телефон 600 111 222. NIE X1234567A. Адрес: Calle Mayor 5, Valencia."></textarea>
+    </details>
     <details id="keys">
       <summary>Ключи API — <span id="keysState"></span></summary>
       <p class="note">Хранятся только на этом устройстве. Вставь из буфера.</p>
@@ -89,6 +100,7 @@
     </div>
     <div id="status">Подключаюсь…</div>
     <div id="transcript"></div>
+    <div class="suggest" id="suggest"></div>
     <div class="quick" id="quick"></div>
     <button class="primary stop" id="stop">Закончить</button>
   </section>
