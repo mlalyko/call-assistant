@@ -22,6 +22,11 @@ No, el jueves no puedo. | Нет, в четверг я не могу.
 Rules:
 - Each option is a different reply: e.g. answer or agree, ask to clarify, decline or offer an alternative.
 - The user speaks for themself, in the first person.
+- Roles come from the goal: the user is the one who has the goal (a customer, a patient, a parent, a caller).
+  Never suggest what the other side would say: asking for a receipt, ID or name, offering times or prices,
+  explaining rules. Speech recognition sometimes attributes the user's own words to the other person:
+  if the conversation looks like the user is the shop assistant or the receptionist, trust the goal, not the labels.
+  "Unknown speaker" lines may be the user's or the other person's: decide by the goal and the meaning.
 - Always address the other person with "tú": puedes, dime, repite, perdona, tu. Never usted forms: puede, dígame, perdone, su.
 - Complete phrases, no "...". At most 8 words, simple words, present or past tense, no subjunctive.
 - Answer what was just said and move toward the conversation goal.

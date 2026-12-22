@@ -106,6 +106,10 @@ export class Translator {
 }
 
 /** Строка истории для промпта: реплики собеседника с переводом, свои — как сказаны. */
-export function formatTurn({ who, es, ru }) {
-  return who === "me" ? `- User: ${es}` : `- Other person: ${es}${ru ? ` → ${ru}` : ""}`;
+/** Строка истории для промпта. Фразу, которую отнесли собеседнику только «по умолчанию»
+ *  (ни голос, ни кнопка, ни тап этого не подтвердили), честно помечаем: кто сказал — неизвестно. */
+export function formatTurn({ who, why, es, ru }) {
+  if (who === "me") return `- User: ${es}`;
+  const label = why === "default" ? "Unknown speaker" : "Other person";
+  return `- ${label}: ${es}${ru ? ` → ${ru}` : ""}`;
 }

@@ -204,7 +204,7 @@ export class CallSession {
   history(uid) {
     return [...this.utterances.values()]
       .filter((u) => u.uid < uid)
-      .map(({ who, es, ru }) => ({ who, es, ru }));
+      .map(({ who, why, es, ru }) => ({ who, why, es, ru }));
   }
 
   onStt(e) {
