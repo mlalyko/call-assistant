@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 // ?debug в адресе — показать задержки распознавания и перевода.
 if (new URLSearchParams(location.search).has("debug")) document.body.classList.add("debug");
 
-const WHY = { match: "по подсказке", voice: "по голосу", manual: "вручную", button: "кнопкой" };
+const WHY = { match: "по фразе", voice: "по голосу", manual: "вручную", button: "кнопкой" };
 const TALK_IDLE = "🎙 Я говорю";
 const HOLD_MS = 400; // дольше — это удержание: отпустил, и кнопка выключилась
 

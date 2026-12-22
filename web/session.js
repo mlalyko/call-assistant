@@ -4,13 +4,14 @@
 // Кто сказал законченную фразу (who: "me" | "them", why — почему так решили):
 // 1. Вручную (why "manual"): тап по фразе на экране. Это решение не меняется.
 // 2. Голос (why "voice"): Deepgram с diarize даёт каждой фразе номер голоса. Свой номер узнаём
-//    по баллам: фраза совпала с подсказкой — +1 «я» её голосу и +1 «собеседник» голосу фразы,
+//    по баллам: фраза совпала с подготовленной — +1 «я» её голосу и +1 «собеседник» голосу фразы,
 //    к которой были подсказки; тап — ±3. Свой номер известен, когда у него «я» больше
 //    «собеседника» хотя бы на 2, и голосу верим, только если ещё хотя бы две фразы пришли
 //    с другим номером. Если Deepgram слышит всех одним голосом (бывает с двумя мужскими),
 //    признак не включается. Одно случайное совпадение голоса не переворачивает.
-// 3. Совпадение с подсказкой (why "match"): фраза почти совпала с вариантом ответа или готовой
-//    фразой, которые были на экране.
+// 3. Совпадение (why "match"): фраза похожа на ту, что подготовлена из русского кнопкой «я говорю»
+//    (её пользователь и читает вслух). С вариантами ответа не сравниваем: собеседник часто говорит
+//    то же, что модель предложила пользователю, и фраза ложно засчитывалась «мне».
 // Иначе фраза — собеседника (why "default").
 // 0. Кнопка «я говорю» (why "button") — главный признак: пока кнопка нажата, звук идёт не в основной
 //    поток, а в два своих: испанский и русский. Где Deepgram увереннее, тот язык и был.
@@ -28,7 +29,6 @@ import { Suggester } from "./suggest.js";
 import { bestMatch, LOOSE } from "./match.js";
 
 const DRAFT_STEP_WORDS = 2; // черновой перевод, когда фраза подросла на столько слов
-const SHOWN_SETS = 2; // со сколькими последними наборами подсказок сравнивать
 const MATCH_VOTE = 1;
 const MANUAL_VOTE = 3;
 const MY_MARGIN = 2; // насколько «я» должно перевешивать «собеседника» у своего номера голоса
@@ -40,9 +40,8 @@ const AUTO_WAIT_MS = 10000; // автопрослушивание: стольк�
 const PLANNED_KEEP = 2; // сколько последних подготовленных фраз сравнивать мягче
 
 export class CallSession {
-  constructor({ deepgramKey, claudeKey, goal = "", profile = "", quick = [], emit }) {
+  constructor({ deepgramKey, claudeKey, goal = "", profile = "", emit }) {
     this.emit = emit;
-    this.quick = quick; // испанский текст готовых фраз
     this.nextId = counter(); // общий счётчик фраз: основной поток и кнопка
     this.stt = new DeepgramStream(deepgramKey, (e) => this.onStt(e), "es", this.nextId);
     // Потоки для кнопки «я говорю»: открыты весь разговор, звук получают только при нажатой кнопке.
@@ -58,7 +57,6 @@ export class CallSession {
     this.utterances = new Map(); // uid → {uid, es, ru, who, why, speaker, translating}
     this.drafted = new Map(); // uid → сколько слов было в последнем черновике
     this.pending = new Set(); // чистовые переводы в полёте
-    this.shown = []; // испанский текст последних наборов подсказок
     this.suggestedFor = null; // uid фразы собеседника, к которой сейчас подсказки
     this.votes = new Map(); // номер голоса → {me, them}
   }
@@ -220,7 +218,7 @@ export class CallSession {
     }
     if (e.type !== "transcript.final") return;
     const utt = { uid: e.utterance_id, es: e.text, ru: null, speaker: e.speaker, translating: false };
-    utt.matched = Boolean(bestMatch(utt.es, [...this.quick, ...this.shown.flat()]) || bestMatch(utt.es, this.planned, LOOSE));
+    utt.matched = Boolean(bestMatch(utt.es, this.planned, LOOSE));
     this.utterances.set(utt.uid, utt);
     if (utt.matched) this.learn(utt);
     Object.assign(utt, this.classify(utt));
@@ -301,9 +299,6 @@ export class CallSession {
   }
 
   onSuggestions(e) {
-    if (e.type === "suggestions" && e.final) {
-      this.shown = [...this.shown, e.items.map((i) => i.es)].slice(-SHOWN_SETS);
-    }
     this.emit(e);
   }
 }
