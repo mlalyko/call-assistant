@@ -5,7 +5,7 @@ const CACHE = "call-assistant";
 const SHELL = [
   "./", "index.html", "history.html", "manifest.webmanifest",
   "app.js", "session.js", "stt.js", "llm.js", "translate.js", "suggest.js", "compose.js",
-  "match.js", "log.js", "dictate.js", "pcm-worklet.js", "vendor/anthropic-sdk-1.24.0.js",
+  "match.js", "log.js", "summary.js", "dictate.js", "pcm-worklet.js", "vendor/anthropic-sdk-1.24.0.js",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
 ];
 

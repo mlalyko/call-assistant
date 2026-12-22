@@ -25,6 +25,7 @@
     .turn.plan .ru { font-style: italic; }
     .turn.plan .es { padding: 6px 10px; border-radius: 12px; border: 2px dashed var(--accent); }
     .turn .time { font-size: 11px; opacity: .45; }
+    .sum { white-space: pre-line; font-size: 17px; line-height: 1.4; padding: 12px 14px; border-radius: 12px; border-left: 4px solid #30b85a; background: #8881; }
   </style>
 </head>
 <body>
@@ -42,6 +43,7 @@
       <button id="share">Поделиться</button>
       <button id="delete" class="danger">Удалить</button>
     </div>
+    <div id="sum" class="sum" hidden></div>
     <div id="turns" class="turns"></div>
   </div>
   <script type="module">
@@ -67,7 +69,8 @@
         const first = call.turns.find((t) => t.kind === "them" && t.es) || call.turns[0];
         b.append(el("b", "", call.goal || "Без цели"));
         b.append(el("span", "", `${formatDate(call.started)} · ${call.turns.length} реплик`));
-        if (first) b.append(el("span", "", first.ru || first.es));
+        if (call.summary) b.append(el("span", "", call.summary.split("\n")[0]));
+        else if (first) b.append(el("span", "", first.ru || first.es));
         b.onclick = () => showCall(call);
         return b;
       }));
@@ -78,10 +81,12 @@
       $("list").hidden = true;
       $("view").hidden = false;
       $("title").textContent = `${call.goal || "Без цели"} · ${formatDate(call.started)}`;
+      $("sum").hidden = !call.summary;
+      $("sum").textContent = call.summary || "";
       $("turns").replaceChildren(...call.turns.map((t) => {
         const d = el("div", `turn ${t.kind}`);
         if (t.kind === "plan") {
-          d.append(el("div", "ru", `хотел сказать: ${t.ru}`));
+          d.append(el("div", "ru", t.chosen ? `выбрал ответ · ${t.ru}` : `хотел сказать: ${t.ru}`));
           if (t.es) d.append(el("div", "es", t.es));
         } else {
           if (t.es) d.append(el("div", "es", t.es));

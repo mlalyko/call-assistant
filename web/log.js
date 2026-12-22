@@ -1,7 +1,9 @@
 // Журнал разговоров: хранится только на этом устройстве (localStorage), смотреть — history.html.
 // Пишем по ходу разговора, а не в конце: если вкладку закрыли или телефон сел, сказанное не теряется.
 // Запись: {id, started, ended, goal, turns: [{id, kind: "them" | "me" | "plan", es, ru, at}]}.
-// "plan" — фраза, наговорённая по-русски кнопкой: ru — что хотел сказать, es — что предложено сказать.
+// "plan" — фраза, которую пользователь собрался сказать: наговорил по-русски (ru — что хотел сказать)
+// или выбрал из вариантов (chosen, ru — перевод); es — что предложено прочитать вслух.
+// summary — итог разговора от Claude, появляется после «Стоп».
 
 const KEY = "calls";
 const MAX_CALLS = 50;
@@ -42,7 +44,11 @@ export class CallLog {
       if (t && t.kind !== "plan") t.kind = e.who;
     } else if (e.type === "translation.delta" && e.final) this.turn(e.utterance_id).ru = e.text;
     else if (e.type === "mine.ru") Object.assign(this.turn(e.utterance_id), { kind: "plan", ru: e.text });
-    else if (e.type === "compose" && e.items[0]) this.turn(e.utterance_id).es = e.items[0].es;
+    else if (e.type === "compose" && e.items[0]) {
+      const t = this.turn(e.utterance_id);
+      t.es = e.items[0].es;
+      if (e.chosen) Object.assign(t, { kind: "plan", ru: e.items[0].ru, chosen: true });
+    }
     else return;
     this.scheduleSave();
   }
@@ -63,14 +69,22 @@ export class CallLog {
     this.call.ended = new Date().toISOString();
     this.save();
   }
+
+  /** Итог от Claude: приходит после end(), сохраняем в ту же запись. */
+  setSummary(text) {
+    this.call.summary = text;
+    this.save();
+  }
 }
 
 /** Разговор текстом — для «Поделиться» и копирования. */
 export function callText(call) {
   const lines = [`${formatDate(call.started)}${call.goal ? ` — ${call.goal}` : ""}`, ""];
+  if (call.summary) lines.push("Итог:", call.summary, "");
   for (const t of call.turns) {
     if (t.kind === "them") lines.push(`Собеседник: ${t.es}`, t.ru ? `  → ${t.ru}` : "");
     else if (t.kind === "me") lines.push(`Я: ${t.es}`);
+    else if (t.chosen) lines.push(`Я выбрал ответ: ${t.es}`, `  → ${t.ru}`);
     else lines.push(`Я хотел сказать: ${t.ru}`, t.es ? `  → ${t.es}` : "");
   }
   return lines.filter((l, i) => l !== "" || i === 1).join("\n");

@@ -3,6 +3,7 @@
 import { CallSession } from "./session.js";
 import { CallLog, loadCalls } from "./log.js";
 import { Dictation } from "./dictate.js";
+import { summarize } from "./summary.js";
 
 const $ = (id) => document.getElementById(id);
 // ?debug в адресе — показать задержки распознавания и перевода.
@@ -236,6 +237,12 @@ function onMine(event) {
   } else if (event.type === "compose") {
     const item = event.items[0];
     if (!item) { withMs(es, "не получилось — скажи ещё раз", null); return; }
+    if (event.chosen) {
+      // выбранный вариант ответа: та же рамка, сверху — перевод
+      el.classList.add("plan");
+      el.querySelector(".ru").classList.remove("draft");
+      el.querySelector(".ru").textContent = item.ru;
+    }
     es.classList.remove("draft");
     withMs(es, item.es, null);
     el.onclick = () => openReader(item.es, item.ru); // крупно — только по тапу
@@ -253,7 +260,7 @@ function onSuggestions({ utterance_id, items }) {
     b.innerHTML = "<b></b><span></span>";
     b.querySelector("b").textContent = es;
     b.querySelector("span").textContent = ru;
-    b.onclick = () => openReader(es, ru);
+    b.onclick = () => session?.choose({ es, ru });
     return b;
   }));
 }
@@ -294,6 +301,10 @@ document.addEventListener("visibilitychange", () => {
 function onEvent(event) {
   callLog?.onEvent(event);
   if (event.type === "error") setStatus(event.message, true);
+  if (event.type === "connection") {
+    if (event.ok) setStatus(LISTENING);
+    else { setStatus("Пропала связь — переподключаюсь…", true); clearTimeout(statusTimer); }
+  }
   if (event.type === "transcript.partial") onTranscript(event, false);
   if (event.type === "transcript.final") onTranscript(event, true);
   if (event.type === "utterance.who") setWho(utteranceEl(event.utterance_id), event.who, event.why);
@@ -321,6 +332,7 @@ async function start() {
   const micPromise = navigator.mediaDevices.getUserMedia({ audio: { ...constraints, channelCount: 1 } });
 
   $("transcript").replaceChildren();
+  $("summary").hidden = true;
   stickToBottom = true;
   $("suggest").replaceChildren();
   $("suggest").dataset.id = "-1";
@@ -350,7 +362,7 @@ async function start() {
   session.closed.then(() => {
     if (!audioCtx) return;
     clearTimeout(statusTimer);
-    setStatus("Связь с Deepgram потеряна — нажми «Стоп» и начни заново", true);
+    setStatus("Связь не вернулась за минуту — нажми «Стоп» и начни заново", true);
     clearTimeout(statusTimer); // эту ошибку не прячем
   });
 
@@ -379,9 +391,25 @@ async function stop() {
   const current = session;
   await current?.stop();
   if (session === current) session = null;
-  callLog?.end(); // после stop: последние переводы уже пришли
+  const log = callLog;
   callLog = null;
+  log?.end(); // после stop: последние переводы уже пришли
   showHistoryLink();
+  if (log) showSummary(log);
+}
+
+// ---------- итог разговора: на стартовом экране, пока не начали новый ----------
+async function showSummary(log) {
+  if (!log.call.turns.some((t) => t.es)) return;
+  const box = $("summary");
+  box.hidden = false;
+  box.querySelector(".text").textContent = "Подвожу итог…";
+  box.querySelector(".goal").textContent = log.call.goal || "Последний разговор";
+  const text = await summarize(localStorage.getItem(KEYS.anthropic), log.call, localStorage.getItem("profile") || "");
+  if (session) return; // уже начали новый разговор
+  if (!text) { box.hidden = true; return; }
+  log.setSummary(text);
+  box.querySelector(".text").textContent = text;
 }
 
 $("start").onclick = () => start();

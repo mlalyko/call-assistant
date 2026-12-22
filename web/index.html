@@ -63,6 +63,9 @@
     .note { margin: 0; font-size: 14px; color: var(--muted); }
     .links { display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 0; }
     #start { width: 100%; }
+    .summary { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; color: inherit; border-left: 4px solid var(--green); }
+    .summary .label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .summary .text { font-size: 17px; line-height: 1.4; white-space: pre-line; }
 
     /* ---------- экран разговора ---------- */
     #call { display: none; flex: 1; min-height: 0; gap: 12px; flex-direction: column; }
@@ -142,6 +145,10 @@
 <body>
   <section id="setup">
     <div class="scroll">
+      <a class="card summary" id="summary" href="history.html" hidden>
+        <div class="label">Итог · <span class="goal"></span></div>
+        <div class="text"></div>
+      </a>
       <h1>О чём разговор?</h1>
       <div class="card goalbox">
         <textarea id="goal" placeholder="Например: записать сына к педиатру на этой неделе"></textarea>

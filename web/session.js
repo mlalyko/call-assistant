@@ -9,8 +9,8 @@
 //    «собеседника» хотя бы на 2, и голосу верим, только если ещё хотя бы две фразы пришли
 //    с другим номером. Если Deepgram слышит всех одним голосом (бывает с двумя мужскими),
 //    признак не включается. Одно случайное совпадение голоса не переворачивает.
-// 3. Совпадение (why "match"): фраза похожа на ту, что подготовлена из русского кнопкой «я говорю»
-//    (её пользователь и читает вслух). С вариантами ответа не сравниваем: собеседник часто говорит
+// 3. Совпадение (why "match"): фраза похожа на ту, что пользователь собрался сказать: подготовленную
+//    из русского кнопкой «я говорю» или вариант ответа, по которому он тапнул (choose). С вариантами ответа не сравниваем: собеседник часто говорит
 //    то же, что модель предложила пользователю, и фраза ложно засчитывалась «мне».
 // Иначе фраза — собеседника (why "default").
 // 0. Кнопка «я говорю» (why "button") — главный признак: пока кнопка нажата, звук идёт не в основной
@@ -59,6 +59,15 @@ export class CallSession {
     this.pending = new Set(); // чистовые переводы в полёте
     this.suggestedFor = null; // uid фразы собеседника, к которой сейчас подсказки
     this.votes = new Map(); // номер голоса → {me, them}
+    this.lost = new Set(); // потоки, у которых сейчас нет связи
+  }
+
+  /** Связь потока пропала или вернулась: наружу — только смена общего состояния. */
+  onLink(name, e) {
+    const before = this.lost.size;
+    if (e.type === "stt.lost") this.lost.add(name);
+    else this.lost.delete(name);
+    if (!before !== !this.lost.size) this.emit({ type: "connection", ok: this.lost.size === 0 });
   }
 
   /** Свой номер голоса или null, пока баллов мало. */
@@ -151,17 +160,29 @@ export class CallSession {
     }
     this.emit({ type: "mine.ru", utterance_id: b.uid, text });
     const task = this.composer.compose(b.uid, text, this.history(b.uid)).then((item) => {
-      if (!item) return;
-      // Сразу слушаем, как пользователь её читает. Если он всё же скажет её без кнопки
-      // (например, автопрослушивание уже выключилось), основной поток узнает её мягким сравнением.
-      this.planned = [...this.planned, item.es].slice(-PLANNED_KEEP);
-      this.mineStart({ auto: true });
+      if (item) this.plan(item.es);
     });
     this.pending.add(task);
     task.finally(() => this.pending.delete(task));
   }
 
+  /** Пользователь собрался сказать эту фразу: сразу слушаем, как он её читает. Если он скажет её
+   *  без кнопки (автопрослушивание уже выключилось), основной поток узнает её мягким сравнением. */
+  plan(es) {
+    this.planned = [...this.planned, es].slice(-PLANNED_KEEP);
+    this.mineStart({ auto: true });
+  }
+
+  /** Тап по варианту ответа: показать его как фразу для чтения вслух и слушать. */
+  choose({ es, ru }) {
+    if (this.stopped) return;
+    const uid = this.nextId();
+    this.emit({ type: "compose", utterance_id: uid, items: [{ es, ru }], final: true, chosen: true });
+    this.plan(es);
+  }
+
   onMine(lang, e) {
+    if (e.type === "stt.lost" || e.type === "stt.back") return this.onLink(lang, e);
     const b = this.button;
     if (!b) return;
     if (e.type === "transcript.partial") {
@@ -207,6 +228,7 @@ export class CallSession {
   }
 
   onStt(e) {
+    if (e.type === "stt.lost" || e.type === "stt.back") return this.onLink("main", e);
     if (e.type === "transcript.partial") {
       const mine = this.voiceReady && e.speaker === this.mySpeaker;
       this.emit({ ...e, who: mine ? "me" : "them" });
